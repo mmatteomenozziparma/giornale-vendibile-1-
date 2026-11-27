@@ -21,10 +21,10 @@ final class Auth
     /** Controller che ogni ruolo può aprire. */
     private const PERMESSI = [
         // 'atlante' è aperto a tutti i ruoli: dentro, ognuno vede solo i clienti per cui ha un mandato verificato.
-        'editore' => ['home', 'configuratore', 'cliente', 'articoli', 'editore', 'assistenza', 'testata', 'eventi', 'atlante'],
-        'giornalista' => ['home', 'giornalista', 'articoli', 'eventi', 'atlante'],
-        'politico' => ['home', 'politico', 'eventi', 'atlante'],
-        'tecnico' => ['home', 'tecnico', 'atlante'],
+        'editore' => ['home', 'configuratore', 'cliente', 'articoli', 'editore', 'assistenza', 'testata', 'eventi', 'atlante', 'dati'],
+        'giornalista' => ['home', 'giornalista', 'articoli', 'eventi', 'atlante', 'dati'],
+        'politico' => ['home', 'politico', 'eventi', 'atlante', 'dati'],
+        'tecnico' => ['home', 'tecnico', 'atlante', 'dati'],
     ];
 
     /** Controller aperti anche senza accesso. */

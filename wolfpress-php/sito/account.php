@@ -30,11 +30,24 @@ $euro = static fn ($centesimi): string => '€ ' . number_format((int) $centesim
                 <?php if (!$iscrizioni): ?>
                     <p class="mb-0">Non segui ancora nessuno. Apri una <a href="<?= e(url('testate')) ?>">testata</a> o la scheda di un <a href="<?= e(url('politica')) ?>">politico</a>.</p>
                 <?php else: ?>
-                    <ul class="mb-0">
+                    <ul class="list-unstyled mb-0" id="iscrizioni">
                         <?php foreach ($iscrizioni as $i): ?>
-                            <li><a href="<?= e(url('sostieni', $i['testata'] !== null ? ['testata' => $i['testata']] : ['politico' => $i['politico']])) ?>"><?= e($i['nome']) ?></a></li>
+                            <li class="mb-2">
+                                <a class="fw-bold" href="<?= e(url('sostieni', $i['testata'] !== null ? ['testata' => $i['testata']] : ['politico' => $i['politico']])) ?>"><?= e($i['nome']) ?></a>
+                                <form class="d-flex flex-wrap align-items-center gap-2 mt-1" method="post" action="<?= e(url('account/newsletter')) ?>">
+                                    <?= Csrf::campo() ?>
+                                    <input type="hidden" name="iscrizione" value="<?= e($i['id']) ?>">
+                                    <?php if ((int) $i['newsletter'] === 1): ?>
+                                        <span class="wp-sottotitolo">Newsletter attiva</span>
+                                        <button class="btn btn-wp-bordo btn-sm" type="submit" name="attiva" value="0">Revoca il consenso</button>
+                                    <?php else: ?>
+                                        <button class="btn btn-wp-bordo btn-sm" type="submit" name="attiva" value="1">Voglio la newsletter</button>
+                                    <?php endif; ?>
+                                </form>
+                            </li>
                         <?php endforeach; ?>
                     </ul>
+                    <p class="form-text mb-0">Il consenso alla newsletter vale <?= (int) $mesiNewsletter ?> mesi, poi va rinnovato.</p>
                 <?php endif; ?>
             </section>
         </div>
@@ -80,6 +93,45 @@ $euro = static fn ($centesimi): string => '€ ' . number_format((int) $centesim
         <?php endif; ?>
     </section>
 <?php endif; ?>
+
+<section class="wp-scheda mt-3" id="privacy">
+    <span class="wp-occhiello">Privacy</span>
+    <h2>I tuoi dati</h2>
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <h3 class="h6">Scarica i miei dati</h3>
+            <p>Una copia di tutto ciò che conserviamo sul tuo account: profilo, iscrizioni, abbonamenti, donazioni, eventi e ticket. È un file JSON, si apre con qualunque editor di testo.</p>
+            <form method="post" action="<?= e(url('account/scarica-dati')) ?>">
+                <?= Csrf::campo() ?>
+                <button class="btn btn-wp" type="submit"><i class="bi bi-download" aria-hidden="true"></i> Scarica i miei dati</button>
+            </form>
+            <p class="form-text mt-2 mb-0">Un account non usato da <?= (int) $mesiInattivita ?> mesi viene cancellato, dopo un avviso per email.</p>
+        </div>
+        <?php if ($lettore): ?>
+            <div class="col-lg-6">
+                <h3 class="h6">Cancella il mio account</h3>
+                <p>Cancelliamo subito profilo, iscrizioni, partecipazioni agli eventi e ticket. Gli abbonamenti attivi vengono disdetti. Le ricevute dei pagamenti restano per obbligo di legge, ma senza il tuo nome e la tua email.</p>
+                <form method="post" action="<?= e(url('account/elimina')) ?>">
+                    <?= Csrf::campo() ?>
+                    <div class="mb-2">
+                        <label class="form-label" for="password-cancella">Conferma con la tua password</label>
+                        <input class="form-control" type="password" id="password-cancella" name="password" maxlength="128" autocomplete="current-password" required>
+                    </div>
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="checkbox" id="conferma-cancella" name="conferma" value="1" required>
+                        <label class="form-check-label" for="conferma-cancella">Ho capito che la cancellazione è definitiva.</label>
+                    </div>
+                    <button class="btn btn-wp-bordo" type="submit">Cancella il mio account</button>
+                </form>
+            </div>
+        <?php else: ?>
+            <div class="col-lg-6">
+                <h3 class="h6">Cancellare l'account</h3>
+                <p class="mb-0">Per gli account del portale la cancellazione si chiede da <a href="<?= e(url_portale('dati')) ?>">«I miei dati»</a> nel portale.</p>
+            </div>
+        <?php endif; ?>
+    </div>
+</section>
 
 <form class="mt-3" method="post" action="<?= e(url('account/esci')) ?>">
     <?= Csrf::campo() ?>

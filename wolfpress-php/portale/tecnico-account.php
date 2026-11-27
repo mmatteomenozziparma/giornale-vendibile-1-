@@ -45,4 +45,37 @@ View::parziale('intestazione', [
         </div>
     <?php endif; ?>
 </section>
+
+<section class="wp-scheda mt-3" id="politici">
+    <h2>Cancellazione di un account politico</h2>
+    <p class="wp-sottotitolo">Da usare quando un politico chiede di cancellare i propri dati e non può farlo da sé (lo trova in «I miei dati»). Verifica prima l'identità di chi lo chiede. La cancellazione è definitiva e l'interessato riceve un'email di conferma.</p>
+    <?php if (!$politici): ?>
+        <p class="mb-0">Nessun account politico.</p>
+    <?php else: ?>
+        <div class="table-responsive">
+            <table class="table wp-tabella">
+                <thead>
+                    <tr><th scope="col">Nome</th><th scope="col">Partito</th><th scope="col">Stato</th><th scope="col">Ultimo accesso</th><th scope="col"><span class="visually-hidden">Azioni</span></th></tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($politici as $p): ?>
+                        <tr>
+                            <td class="fw-bold"><?= e(trim($p['nome'] . ' ' . $p['cognome'])) ?></td>
+                            <td><?= e($p['partito'] ?: '—') ?></td>
+                            <td><?= e($p['stato']) ?></td>
+                            <td><?= $p['ultimo_accesso_il'] ? e(data_it(ora_locale($p['ultimo_accesso_il'], 'Y-m-d'))) : 'mai' ?></td>
+                            <td class="text-end">
+                                <form method="post" action="<?= e(url('tecnico/elimina-politico')) ?>" data-conferma="Cancellare definitivamente l'account di <?= e(trim($p['nome'] . ' ' . $p['cognome'])) ?>?">
+                                    <?= Csrf::campo() ?>
+                                    <input type="hidden" name="id" value="<?= e($p['id']) ?>">
+                                    <button class="btn btn-wp-bordo btn-sm" type="submit">Cancella account</button>
+                                </form>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    <?php endif; ?>
+</section>
 <?php require __DIR__ . '/footer.php'; ?>

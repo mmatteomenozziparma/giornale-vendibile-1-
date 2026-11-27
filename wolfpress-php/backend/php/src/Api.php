@@ -398,10 +398,11 @@ final class Api
     {
         $user = Account::richiedi('user');
         $a = self::destinatario();
+        $newsletter = (Http::corpo()['newsletter'] ?? false) === true;
         Database::esegui(
-            'INSERT IGNORE INTO iscrizioni (user_id, giornale_id, politico_id, newsletter) VALUES (?, ?, ?, ?)',
-            // Seguire non equivale ad acconsentire alla newsletter: serve una scelta esplicita.
-            [Account::profiloId($user), $a['giornale_id'], $a['politico_id'], (Http::corpo()['newsletter'] ?? false) === true ? 1 : 0]
+            'INSERT IGNORE INTO iscrizioni (user_id, giornale_id, politico_id, newsletter, newsletter_consenso_il) VALUES (?, ?, ?, ?, ?)',
+            // Seguire non equivale ad acconsentire alla newsletter: serve una scelta esplicita, di cui si salva la data.
+            [Account::profiloId($user), $a['giornale_id'], $a['politico_id'], $newsletter ? 1 : 0, $newsletter ? gmdate('Y-m-d H:i:s') : null]
         );
         return ['ok' => true];
     }

@@ -69,6 +69,13 @@ cui ha un mandato **verificato e non revocato**, entro i limiti del suo ruolo. D
 riservati sono cifrati, i file stanno in un archivio privato e cifrato, ogni operazione (anche negata)
 finisce nel registro. Nulla di questo è una certificazione di conformità.
 
+**Privacy e GDPR**: da «I miei dati» (`portale/i-miei-dati.php`) e dall'account del sito (`sito/account.php`)
+ognuno scarica una copia dei propri dati con **«Scarica i miei dati»**; lettori e politici possono
+**cancellare il proprio account** (lo staff può farlo per un politico da «Account da approvare», su sua
+richiesta). La newsletter richiede un **consenso esplicito con data**, revocabile dall'account. Le
+scadenze di conservazione, il backup e il collaudo della posta sono comandi da terminale: vedi
+«Privacy, backup ed email» in `backend/php/README.md`.
+
 **Menu per contesto**: sia il sito sia il portale hanno tre contesti, ognuno con nome, colore e voci
 proprie, e in alto le schede per passare dall'uno all'altro.
 
@@ -237,9 +244,10 @@ pagine di lettura del sito.
 ## Prova automatica
 
 `php tests/prova.php` (istruzioni in cima al file, su un database **di prova**) avvia il server e una
-finta API Stripe ed esegue 211 controlli su portale e sito: accessi, permessi per ruolo, articoli, ticket,
-approvazioni, eventi e inviti, partiti, più testate, registrazione dei lettori, donazione, abbonamento, webhook,
-Atlante Civico (permessi per cliente, cifratura, archivio, documenti e firme) e menu per contesto.
+finta API Stripe ed esegue 260 controlli su portale e sito: accessi, permessi per ruolo, articoli, ticket,
+approvazioni, eventi e inviti, partiti, più testate, lettori, donazione, abbonamento, webhook, Atlante Civico,
+menu per contesto, esportazione dei dati, cancellazione degli account, scadenze automatiche, invio SMTP
+(con un finto server) e backup con ripristino. Va rilanciata ogni volta da un database appena ricreato.
 
 ## Licenze di terze parti
 

@@ -69,7 +69,8 @@ final class SostieniController extends SitoController
             $this->vai('account');
         }
         $smetti = $this->campo('smetti', 1) === '1';
-        Http::imposta(array_filter(['giornale_id' => $a['giornale_id'], 'politico_id' => $a['politico_id']]));
+        // La newsletter parte solo se il lettore ha spuntato la casella: il consenso viene salvato con la data.
+        Http::imposta(array_filter(['giornale_id' => $a['giornale_id'], 'politico_id' => $a['politico_id']]) + ['newsletter' => $this->campo('newsletter', 1) === '1']);
         try {
             $smetti ? Api::annullaIscrizione() : Api::iscriviti();
             $this->avviso($smetti ? 'Non segui più ' . $a['nome'] . '.' : 'Ora segui ' . $a['nome'] . '.');

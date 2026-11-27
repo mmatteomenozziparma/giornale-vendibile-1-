@@ -10,6 +10,10 @@
  *   3. PASSWORD_DEMO=Password-demo-2026 php bin/importa-demo.php
  *   4. php tests/prova.php
  *
+ * La prova cancella account e ripristina un backup: va rilanciata ogni volta da un database
+ * appena ricreato (passi 1 e 3). Per il ripristino servono in .env CHIAVE_BACKUP e un utente
+ * DB_ADMIN_UTENTE che possa ricreare le tabelle.
+ *
  * Avvia da sola il server PHP e una finta API Stripe.
  */
 declare(strict_types=1);
@@ -559,12 +563,166 @@ $lettore->entra('sito', "lia$s@prova.example", PW);
 $lettore->post('sito/index.php?r=sostieni&politico=comune', 'sito/index.php?r=sostieni/segui', ['politico' => 'comune']);
 verifica('seguire non iscrive alla newsletter', (int) Database::valore('SELECT newsletter FROM iscrizioni ORDER BY id DESC LIMIT 1') === 0);
 
+echo "== Privacy: scarica i miei dati, newsletter ==\n";
+$comando = static function (string $script, string $argomenti = '', string $ambiente = '') use ($backend): array {
+    exec("$ambiente " . escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg("$backend/bin/$script") . " $argomenti 2>&1", $righe, $codice);
+    return [$codice, implode("\n", $righe)];
+};
+$emailLog = static fn (): string => (string) file_get_contents($registroEmail);
+$json = $lettore->post('sito/index.php?r=account', 'sito/index.php?r=account/scarica-dati', []);
+$miei = json_decode($json, true);
+verifica('lettore: «Scarica i miei dati» restituisce un file JSON', $lettore->stato === 200 && str_contains($lettore->intestazioni, 'attachment; filename="i-miei-dati-') && is_array($miei), $json);
+verifica('il file contiene account, iscrizioni, donazioni ed eventi del lettore', ($miei['account']['email'] ?? '') === "lia$s@prova.example" && count($miei['iscrizioni'] ?? []) >= 1 && ($miei['donazioni'][0]['importo_centesimi'] ?? 0) === 1250 && isset($miei['eventi_a_cui_partecipo']), $miei);
+verifica('non contiene la password né dati di altre persone', !str_contains($json, 'argon2') && !str_contains($json, 'laura.monti') && !str_contains($json, "pia$s@"));
+$json = $politico->post('portale/index.php?r=dati', 'portale/index.php?r=dati/scarica', []);
+$suoi = json_decode($json, true);
+verifica('politico: il file contiene profilo, articoli (anche la bozza) ed eventi organizzati', ($suoi['account']['tipo'] ?? '') === 'politico' && count($suoi['articoli'] ?? []) === 2 && count($suoi['eventi_organizzati'] ?? []) >= 1 && isset($suoi['mandati_atlante_civico'][0]), $suoi);
+verifica('ogni esportazione è registrata', (int) Database::valore("SELECT COUNT(*) FROM registro_privacy WHERE azione = 'esportazione'") === 2);
+(new Browser())->get('sito/index.php?r=account/scarica-dati');
+$html = $editore->get('portale/index.php?r=dati');
+verifica('portale: pagina «I miei dati»; un editore non ha la cancellazione automatica', $editore->stato === 200 && str_contains($html, 'Scarica i miei dati') && str_contains($html, 'scrivi all\'assistenza'), $html);
+$lettore->post("sito/index.php?r=sostieni&testata=$altra", 'sito/index.php?r=sostieni/segui', ['testata' => $altra, 'newsletter' => '1']);
+$iscrizione = Database::riga('SELECT * FROM iscrizioni ORDER BY id DESC LIMIT 1');
+verifica('newsletter solo con casella spuntata: consenso salvato con la data', (int) $iscrizione['newsletter'] === 1 && $iscrizione['newsletter_consenso_il'] !== null, $iscrizione);
+$html = $lettore->post('sito/index.php?r=account', 'sito/index.php?r=account/newsletter', ['iscrizione' => $iscrizione['id'], 'attiva' => '0']);
+verifica('il lettore revoca il consenso dal suo account', str_contains($html, 'Newsletter disattivata') && (int) Database::valore('SELECT newsletter FROM iscrizioni WHERE id = ?', [$iscrizione['id']]) === 0, $html);
+$lettore->post('sito/index.php?r=account', 'sito/index.php?r=account/newsletter', ['iscrizione' => $iscrizione['id'], 'attiva' => '1']);
+$ada->post('portale/index.php?r=dati', 'sito/index.php?r=account/newsletter', ['iscrizione' => $iscrizione['id'], 'attiva' => '0']);
+verifica('nessuno tocca la newsletter di un altro', (int) Database::valore('SELECT newsletter FROM iscrizioni WHERE id = ?', [$iscrizione['id']]) === 1);
+
+echo "== Privacy: cancellazione degli account ==\n";
+$gidPia = (int) Database::valore('SELECT id FROM generalita WHERE cognome = ?', ["Verdi$s"]);
+$pidPia = (int) Database::valore('SELECT id FROM politici WHERE generalita_id = ?', [$gidPia]);
+Database::esegui("INSERT INTO donazioni (politico_id, importo_centesimi, stato, pagata_il) VALUES (?, 2000, 'pagata', NOW())", [$pidPia]);
+$html = $politico->post('portale/index.php?r=dati', 'portale/index.php?r=dati/elimina', ['password' => 'Password-sbagliata-1', 'conferma' => '1']);
+verifica('cancellazione rifiutata con la password sbagliata', str_contains($html, 'Password non corretta') && Database::valore('SELECT eliminato_il FROM generalita WHERE id = ?', [$gidPia]) === null, $html);
+$html = $politico->post('portale/index.php?r=dati', 'portale/index.php?r=dati/elimina', ['password' => PW, 'conferma' => '1']);
+verifica('il politico cancella il proprio account ed esce', str_contains($html, 'Il tuo account è stato cancellato') && $politico->get('portale/index.php?r=home', false) === '' && $politico->stato === 303, $html);
+$riga = Database::riga('SELECT * FROM generalita WHERE id = ?', [$gidPia]);
+verifica('resta solo una riga anonima (ha ricevuto una donazione, che va conservata)', $riga !== null && $riga['nome'] === 'Account eliminato' && $riga['cognome'] === null && $riga['password_hash'] === null && Cifratura::decifra($riga['email_cifrata']) === 'eliminato' && $riga['eliminato_il'] !== null, $riga);
+$scheda = Database::riga('SELECT * FROM politici WHERE id = ?', [$pidPia]);
+verifica('scheda svuotata, articoli ed eventi cancellati, donazione conservata', $scheda['biografia'] === null && $scheda['dati'] === null && str_starts_with($scheda['slug'], 'eliminato-')
+    && (int) Database::valore('SELECT COUNT(*) FROM articoli_politici WHERE politico_id = ?', [$pidPia]) === 0
+    && (int) Database::valore('SELECT COUNT(*) FROM eventi WHERE titolo = ?', ["Banchetto $s"]) === 0
+    && (int) Database::valore('SELECT COUNT(*) FROM donazioni WHERE politico_id = ?', [$pidPia]) === 1, $scheda);
+$visitatore->get("sito/index.php?r=politica/profilo&livello=$slug");
+verifica('la pagina pubblica non esiste più, e nemmeno il suo articolo', $visitatore->stato === 404 && !str_contains($visitatore->get('sito/index.php?r=politica'), "Verdi$s") && $visitatore->get("sito/index.php?r=politica/articolo&slug=$slugArticolo") !== '' && $visitatore->stato === 404);
+verifica('non può più accedere e riceve l\'email di conferma', str_contains((new Browser())->entra('portale', "pia$s@prova.example", PW), 'Email o password non corretti') && str_contains($emailLog(), 'come richiesto, il tuo account è stato cancellato'));
+verifica('la stessa email è di nuovo libera per una nuova registrazione', (int) Database::valore('SELECT COUNT(*) FROM generalita WHERE email_hash = ?', [Cifratura::indiceEmail("pia$s@prova.example")]) === 0);
+$gidMarta = (int) Database::valore("SELECT id FROM generalita WHERE cognome = 'Silvori'");
+$html = $tecnico->post('portale/index.php?r=tecnico/account', 'portale/index.php?r=tecnico/elimina-politico', ['id' => $gidMarta]);
+verifica('lo staff cancella un politico su richiesta: senza dati da conservare non resta nulla', str_contains($html, 'non resta alcun dato') && Database::valore('SELECT 1 FROM generalita WHERE id = ?', [$gidMarta]) === null, $html);
+$tecnico->post('portale/index.php?r=tecnico/account', 'portale/index.php?r=tecnico/elimina-politico', ['id' => (string) Database::valore("SELECT id FROM generalita WHERE cognome = 'Monti'")]);
+verifica('da lì non si cancellano editori o altri account', Database::valore("SELECT eliminato_il FROM generalita WHERE cognome = 'Monti'") === null && Database::valore("SELECT stato FROM generalita WHERE cognome = 'Monti'") === 'attivo');
+$editore->post('portale/index.php?r=dati', 'portale/index.php?r=tecnico/elimina-politico', ['id' => (string) Database::valore("SELECT id FROM generalita WHERE cognome = 'Valleri'")]);
+verifica('solo lo staff può cancellare l\'account di un altro', Database::valore("SELECT eliminato_il FROM generalita WHERE cognome = 'Valleri'") === null);
+$gidLia = (int) Database::valore('SELECT id FROM generalita WHERE cognome = ?', ["Rossi$s"]);
+$uidLia = (int) Database::valore('SELECT id FROM `user` WHERE generalita_id = ?', [$gidLia]);
+Database::esegui("UPDATE abbonamenti SET stato = 'attivo', stripe_subscription_id = ? WHERE user_id = ? ORDER BY id DESC LIMIT 1", ["sub_c$s", $uidLia]);
+$html = $lettore->post('sito/index.php?r=account', 'sito/index.php?r=account/elimina', ['password' => PW, 'conferma' => '1']);
+verifica('il lettore cancella il proprio account dal sito', str_contains($html, 'Il tuo account è stato cancellato') && !str_contains($lettore->get('sito/index.php?r=account'), "Rossi$s"), $html);
+verifica('abbonamento disdetto, iscrizioni e partecipazioni cancellate', Database::valore('SELECT stato FROM abbonamenti WHERE stripe_subscription_id = ?', ["sub_c$s"]) === 'annullato'
+    && (int) Database::valore('SELECT COUNT(*) FROM iscrizioni WHERE user_id = ?', [$uidLia]) === 0 && (int) Database::valore('SELECT COUNT(*) FROM eventi_partecipanti WHERE user_id = ?', [$uidLia]) === 0);
+verifica('la donazione pagata resta, ma senza legame con la persona', (int) Database::valore("SELECT COUNT(*) FROM donazioni WHERE id = ? AND user_id IS NULL AND messaggio IS NULL AND stato = 'pagata'", [$donazione['id']]) === 1
+    && Database::valore('SELECT nome FROM generalita WHERE id = ?', [$gidLia]) === 'Account eliminato');
+verifica('cancellazioni registrate senza dati personali', (int) Database::valore("SELECT COUNT(*) FROM registro_privacy WHERE azione IN ('cancellazione','anonimizzazione')") === 3
+    && (int) Database::valore("SELECT COUNT(*) FROM registro_privacy WHERE dettaglio LIKE '%@%' OR dettaglio LIKE '%Rossi%'") === 0);
+
+echo "== Privacy: scadenze automatiche (bin/manutenzione.php) ==\n";
+$nuovoLettore = static function (string $nome) use ($s): int {
+    $b = new Browser();
+    $b->post('sito/index.php?r=account/registrati', 'sito/index.php?r=account/registra', ['nome' => $nome, 'cognome' => "Tempo$s", 'email' => strtolower($nome) . "$s@prova.example", 'password' => PW, 'password2' => PW, 'privacy' => '1']);
+    return (int) Database::valore('SELECT id FROM generalita WHERE nome = ? AND cognome = ?', [$nome, "Tempo$s"]);
+};
+$mai = $nuovoLettore('Mai');
+Database::esegui('UPDATE generalita SET creato_il = NOW() - INTERVAL 8 DAY WHERE id = ?', [$mai]);
+$recente = $nuovoLettore('Recente');
+$fermo = $nuovoLettore('Fermo');
+$tornato = $nuovoLettore('Tornato');
+Database::esegui("UPDATE generalita SET stato = 'attivo', email_verificata_il = NOW() - INTERVAL 30 MONTH, ultimo_accesso_il = NOW() - INTERVAL 25 MONTH WHERE id IN (?, ?)", [$fermo, $tornato]);
+$idTicket = (int) Database::valore('SELECT id FROM ticket WHERE codice = ?', [$codice]);
+$tecnico->post("portale/index.php?r=tecnico/ticket&id=$codice", 'portale/index.php?r=tecnico/salva-ticket', ['id' => $codice, 'stato' => 'Risolto', 'assegnatario' => '', 'risposta' => '']);
+Database::esegui('UPDATE ticket SET chiuso_il = NOW() - INTERVAL 25 MONTH, aggiornato_il = NOW() - INTERVAL 25 MONTH WHERE id = ?', [$idTicket]);
+$recenteTicket = Database::inserisci('ticket', ['codice' => "T-R$s", 'aperto_da' => $recente, 'oggetto' => 'Recente', 'descrizione' => 'x', 'stato' => 'risolto', 'chiuso_il' => gmdate('Y-m-d H:i:s')]);
+$idIscr = Database::inserisci('iscrizioni', ['user_id' => (int) Database::valore('SELECT id FROM `user` WHERE generalita_id = ?', [$fermo]), 'giornale_id' => $idTestata, 'newsletter' => 1, 'newsletter_consenso_il' => gmdate('Y-m-d H:i:s', time() - 800 * 86400)]);
+$prima = [(int) Database::valore('SELECT COUNT(*) FROM generalita'), (int) Database::valore('SELECT COUNT(*) FROM ticket')];
+[$codiceUscita, $uscita] = $comando('manutenzione.php', '--prova');
+verifica('--prova: elenca che cosa farebbe e non modifica nulla', $codiceUscita === 0 && str_contains($uscita, 'registrazioni mai confermate 1') && str_contains($uscita, 'avvisi di inattivita 2') && str_contains($uscita, 'ticket scaduti 1') && str_contains($uscita, 'consensi newsletter scaduti 1')
+    && $prima === [(int) Database::valore('SELECT COUNT(*) FROM generalita'), (int) Database::valore('SELECT COUNT(*) FROM ticket')], $uscita);
+[$codiceUscita, $uscita] = $comando('manutenzione.php');
+verifica('registrazione mai confermata da più di 7 giorni: cancellata (quella recente resta)', $codiceUscita === 0 && Database::valore('SELECT 1 FROM generalita WHERE id = ?', [$mai]) === null && Database::valore('SELECT 1 FROM generalita WHERE id = ?', [$recente]) !== null, $uscita);
+verifica('account inattivo: prima solo l\'email di avviso', Database::valore('SELECT avviso_inattivita_il FROM generalita WHERE id = ?', [$fermo]) !== null && Database::valore('SELECT stato FROM generalita WHERE id = ?', [$fermo]) === 'attivo' && substr_count($emailLog(), 'Il tuo account sta per essere cancellato') === 2);
+verifica('chi ha un accesso recente non riceve avvisi', Database::valore("SELECT COUNT(*) FROM generalita WHERE avviso_inattivita_il IS NOT NULL AND cognome <> ?", ["Tempo$s"]) === 0);
+verifica('ticket chiuso da più di 24 mesi cancellato con i suoi messaggi; quello recente resta', Database::valore('SELECT 1 FROM ticket WHERE id = ?', [$idTicket]) === null && (int) Database::valore('SELECT COUNT(*) FROM ticket_messaggi WHERE ticket_id = ?', [$idTicket]) === 0 && Database::valore('SELECT 1 FROM ticket WHERE id = ?', [$recenteTicket]) !== null);
+verifica('consenso alla newsletter scaduto: newsletter spenta, iscrizione conservata', Database::riga('SELECT newsletter, newsletter_consenso_il FROM iscrizioni WHERE id = ?', [$idIscr]) === ['newsletter' => 0, 'newsletter_consenso_il' => null]);
+$comando('manutenzione.php');
+verifica('durante il preavviso l\'account non viene cancellato e l\'avviso non si ripete', Database::valore('SELECT stato FROM generalita WHERE id = ?', [$fermo]) === 'attivo' && substr_count($emailLog(), 'Il tuo account sta per essere cancellato') === 2);
+verifica('un accesso annulla l\'avviso', str_contains((new Browser())->entra('sito', "tornato$s@prova.example", PW), "Tornato Tempo$s") && Database::valore('SELECT avviso_inattivita_il FROM generalita WHERE id = ?', [$tornato]) === null);
+Database::esegui('UPDATE generalita SET avviso_inattivita_il = NOW() - INTERVAL 31 DAY WHERE id = ?', [$fermo]);
+[$codiceUscita, $uscita] = $comando('manutenzione.php');
+verifica('finito il preavviso senza accessi: account cancellato con email', str_contains($uscita, 'account inattivi cancellati 1') && Database::valore('SELECT 1 FROM generalita WHERE id = ?', [$fermo]) === null && str_contains($emailLog(), 'cancellato perché inattivo') && Database::valore('SELECT 1 FROM generalita WHERE id = ?', [$tornato]) !== null, $uscita);
+
+echo "== Posta elettronica (bin/prova-email.php con un finto server SMTP) ==\n";
+$ricevute = "$backend/storage/smtp-ricevute.txt";
+@unlink($ricevute);
+$smtp = proc_open([PHP_BINARY, "$backend/tests/finto-smtp.php", '2526', $ricevute], [1 => ['file', '/dev/null', 'w'], 2 => ['file', '/dev/null', 'w']], $tubi);
+register_shutdown_function(static function () use ($smtp) { proc_terminate($smtp); });
+usleep(400000);
+$smtpEnv = 'MAIL_DRIVER=smtp SMTP_HOST=127.0.0.1 SMTP_PORTA=2526 SMTP_SICUREZZA=nessuna SMTP_UTENTE=prova MAIL_MITTENTE=avvisi@giornale.example';
+[$codiceUscita, $uscita] = $comando('prova-email.php', 'destinatario@prova.example', "$smtpEnv SMTP_PASSWORD=segreta");
+$messaggio = (string) @file_get_contents($ricevute);
+verifica('invio via SMTP riuscito: dialogo completo con il server', $codiceUscita === 0 && str_contains($uscita, '> MAIL FROM:<avvisi@giornale.example>') && str_contains($uscita, '< 235 autenticato') && str_contains($uscita, 'INVIATO'), $uscita);
+verifica('il server riceve il messaggio con mittente, destinatario, oggetto e testo', str_contains($messaggio, 'To: <destinatario@prova.example>') && str_contains($messaggio, 'From: =?UTF-8?B?') && str_contains($messaggio, 'Subject: =?UTF-8?B?' . base64_encode('Prova del servizio di posta'))
+    && str_contains((string) base64_decode(preg_replace('/\s+/', '', (string) substr($messaggio, (int) strpos($messaggio, "\r\n\r\n")))), 'Questa è un\'email di prova'), $messaggio);
+verifica('la password non compare nel dialogo mostrato', !str_contains($uscita, 'segreta') && !str_contains($uscita, base64_encode('segreta')));
+[$codiceUscita, $uscita] = $comando('prova-email.php', 'destinatario@prova.example', "$smtpEnv SMTP_PASSWORD=sbagliata");
+verifica('credenziali errate: esito negativo con il motivo', $codiceUscita === 1 && str_contains($uscita, 'NON INVIATO') && str_contains($uscita, '535'), $uscita);
+[$codiceUscita, $uscita] = $comando('prova-email.php', 'destinatario@prova.example', "$smtpEnv SMTP_PASSWORD=segreta APP_ENV=produzione");
+verifica('in produzione l\'invio senza cifratura è rifiutato', $codiceUscita === 1 && str_contains($uscita, 'SMTP_SICUREZZA deve essere'), $uscita);
+[$codiceUscita, $uscita] = $comando('prova-email.php', 'destinatario@prova.example', 'MAIL_DRIVER=log');
+verifica('con MAIL_DRIVER=log il collaudo avvisa che le email non partono', str_contains($uscita, 'le email NON partono'), $uscita);
+proc_terminate($smtp);
+
 echo "== Sospensione ==\n";
 $tecnico->post('portale/index.php?r=tecnico/personale&id=1', 'portale/index.php?r=tecnico/salva-operatore', ['id' => '1', 'nome' => 'Marco Bellori', 'ruolo' => 'Sistemista', 'turno' => '08:00–16:00', 'stato' => 'Sospeso']);
 verifica('un operatore sospeso non entra più', str_contains((new Browser())->entra('portale', 'marco.bellori@wolfpress.example', PW), 'Account sospeso'));
 
 $avvisi = preg_grep('/PHP (Warning|Notice|Deprecated|Fatal|Parse)|Portale:|Sito:/', file($registroServer) ?: []);
 verifica('nessun errore o avviso PHP nel registro del server', $avvisi === [], array_slice(array_values($avvisi), 0, 5));
+
+echo "== Backup e ripristino (per ultimi: il ripristino sostituisce il database) ==\n";
+$cartellaBackup = "$backend/storage/backup-prova-$s";
+$bk = 'BACKUP_CARTELLA=' . escapeshellarg($cartellaBackup);
+Database::inserisci('partiti', ['slug' => "segnale-$s", 'nome' => "Segnale $s"]);
+[$codiceUscita, $uscita] = $comando('backup.php', '', $bk);
+$file = glob("$cartellaBackup/wolfpress-*.wpbak")[0] ?? '';
+verifica('backup creato e controllato', $codiceUscita === 0 && str_contains($uscita, 'Backup creato e controllato') && is_file($file), $uscita);
+$contenuto = (string) file_get_contents($file);
+verifica('il file di backup è cifrato', str_starts_with($contenuto, "WPBAK1\n") && !str_contains($contenuto, 'CREATE TABLE') && !str_contains($contenuto, "Segnale $s"));
+verifica('il backup comprende i file dell\'archivio di Atlante Civico', preg_match('/(\d+) file\)/', $uscita, $m) === 1 && (int) $m[1] >= 4, $uscita);
+[$codiceUscita, $uscita] = $comando('ripristina.php', escapeshellarg($file) . ' --verifica', $bk);
+verifica('--verifica: backup integro, nessuna modifica', $codiceUscita === 0 && str_contains($uscita, 'Backup integro'), $uscita);
+$rotto = "$cartellaBackup/rotto.wpbak";
+file_put_contents($rotto, substr_replace($contenuto, 'X', (int) (strlen($contenuto) / 2), 1));
+[$codiceUscita, $uscita] = $comando('ripristina.php', escapeshellarg($rotto) . ' --si', $bk);
+verifica('un backup alterato viene rifiutato e non tocca il database', $codiceUscita === 1 && str_contains($uscita, 'RIPRISTINO NON RIUSCITO') && Database::valore('SELECT 1 FROM partiti WHERE slug = ?', ["segnale-$s"]) !== null, $uscita);
+[$codiceUscita, $uscita] = $comando('ripristina.php', escapeshellarg($file) . ' --si', "$bk CHIAVE_BACKUP=" . base64_encode(random_bytes(32)));
+verifica('con la chiave sbagliata il backup non si apre', $codiceUscita === 1 && str_contains($uscita, 'chiave errata'), $uscita);
+Database::esegui('DELETE FROM partiti WHERE slug = ?', ["segnale-$s"]);
+$dopo = (int) Database::valore('SELECT COUNT(*) FROM generalita');
+Database::esegui("INSERT INTO partiti (slug, nome) VALUES (?, 'Creato dopo il backup')", ["dopo-$s"]);
+[$codiceUscita, $uscita] = $comando('ripristina.php', escapeshellarg($file) . ' --si', $bk);
+verifica('ripristino completato', $codiceUscita === 0 && str_contains($uscita, 'Ripristino completato'), $uscita);
+verifica('i dati tornano com\'erano al momento del backup', Database::valore('SELECT nome FROM partiti WHERE slug = ?', ["segnale-$s"]) === "Segnale $s" && Database::valore('SELECT 1 FROM partiti WHERE slug = ?', ["dopo-$s"]) === null && (int) Database::valore('SELECT COUNT(*) FROM generalita') === $dopo);
+verifica('dopo il ripristino il sito funziona e i file dell\'archivio si leggono', str_contains($visitatore->get('sito/index.php'), '<footer') && $visitatore->stato === 200 && $tecnico->get("portale/index.php?r=atlante/scarica&cosa=versione&id={$versione['id']}") === $pdf);
+[$codiceUscita, $uscita] = $comando('backup.php', '--elenco', $bk);
+verifica('elenco dei backup', $codiceUscita === 0 && str_contains($uscita, basename($file)), $uscita);
+touch($file, time() - 40 * 86400);
+$comando('backup.php', '', $bk);
+clearstatcache();
+verifica('i backup più vecchi di 30 giorni vengono eliminati', !is_file($file) && count(glob("$cartellaBackup/wolfpress-*.wpbak")) === 1);
+array_map('unlink', glob("$cartellaBackup/*") ?: []);
+@rmdir($cartellaBackup);
 
 echo PHP_EOL . ($falliti === 0 ? 'TUTTE LE PROVE SUPERATE' : "PROVE FALLITE: $falliti") . PHP_EOL;
 exit($falliti === 0 ? 0 : 1);

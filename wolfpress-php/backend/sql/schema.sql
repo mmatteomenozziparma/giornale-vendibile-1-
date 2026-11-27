@@ -42,6 +42,10 @@ CREATE TABLE generalita (
   accessi_falliti      SMALLINT UNSIGNED NOT NULL DEFAULT 0,
   bloccato_fino        DATETIME NULL,
   ultimo_accesso_il    DATETIME NULL,
+  -- account inattivo: data dell'email di avviso prima della cancellazione automatica
+  avviso_inattivita_il DATETIME NULL,
+  -- account cancellato ma conservato in forma anonima perché legato a dati da conservare (es. donazioni)
+  eliminato_il         DATETIME NULL,
   creato_il            DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   aggiornato_il        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
@@ -148,6 +152,8 @@ CREATE TABLE iscrizioni (
   giornale_id  BIGINT UNSIGNED NULL,
   politico_id  BIGINT UNSIGNED NULL,
   newsletter   TINYINT(1) NOT NULL DEFAULT 0,
+  -- quando è stato dato il consenso alla newsletter: scade e va rinnovato (vedi manutenzione)
+  newsletter_consenso_il DATETIME NULL,
   creato_il    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
   UNIQUE KEY uq_iscrizioni_giornale (user_id, giornale_id),
@@ -411,6 +417,21 @@ CREATE TABLE letture_giornaliere (
   letture      INT UNSIGNED NOT NULL DEFAULT 0,
   PRIMARY KEY (giornale_id, giorno),
   CONSTRAINT fk_letture_giornale FOREIGN KEY (giornale_id) REFERENCES giornali (id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- Registro delle operazioni sui dati personali (esportazioni, cancellazioni,
+-- avvisi e pulizie automatiche): serve a dimostrare che cosa è stato fatto e
+-- quando. Solo metadati: nessun nome, email o contenuto.
+CREATE TABLE registro_privacy (
+  id             BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  generalita_id  BIGINT UNSIGNED NULL,
+  azione         ENUM('esportazione','cancellazione','anonimizzazione','avviso_inattivita','cancellazione_inattivita',
+                      'cancellazione_non_verificato','consenso_newsletter','revoca_newsletter','pulizia','backup','ripristino') NOT NULL,
+  origine        ENUM('utente','staff','automatica') NOT NULL,
+  dettaglio      VARCHAR(255) NULL,
+  creato_il      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY ix_registro_privacy (azione, creato_il)
 ) ENGINE=InnoDB;
 
 -- ---------------------------------------------------------------------

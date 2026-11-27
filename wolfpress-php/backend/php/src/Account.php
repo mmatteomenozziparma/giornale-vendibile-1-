@@ -268,7 +268,8 @@ final class Account
 
         $nuovoHash = Cifratura::daAggiornare($account['password_hash']) ? Cifratura::hashPassword($password) : $account['password_hash'];
         Database::esegui(
-            'UPDATE generalita SET accessi_falliti = 0, bloccato_fino = NULL, ultimo_accesso_il = NOW(), password_hash = ? WHERE id = ?',
+            // Un accesso riuscito annulla anche l'eventuale avviso di cancellazione per inattività.
+            'UPDATE generalita SET accessi_falliti = 0, bloccato_fino = NULL, ultimo_accesso_il = NOW(), avviso_inattivita_il = NULL, password_hash = ? WHERE id = ?',
             [$nuovoHash, $account['id']]
         );
 

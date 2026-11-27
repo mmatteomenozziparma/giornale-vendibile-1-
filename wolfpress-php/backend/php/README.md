@@ -16,7 +16,7 @@ wolfpress-php/backend/php/public/      API JSON (facoltative, vedi sotto)
 
 1. Creare il database: `mysql -u root -p < wolfpress-php/backend/sql/schema.sql`
 2. Creare un utente del database con i soli permessi `SELECT, INSERT, UPDATE, DELETE` su `wolfpress.*`.
-3. In `wolfpress-php/backend/php`: copiare `.env.example` in `.env`, eseguire `php bin/genera-chiavi.php` e incollare le tre chiavi nel `.env`, poi compilare database, SMTP e Stripe.
+3. In `wolfpress-php/backend/php`: copiare `.env.example` in `.env`, eseguire `php bin/genera-chiavi.php` e incollare le quattro chiavi nel `.env`, poi compilare database, SMTP e Stripe.
 4. Creare il primo tecnico: `php bin/crea-tecnico.php Nome Cognome email@esempio.it responsabile`
    Chi aveva già creato il database con la prima versione dello schema esegue invece `wolfpress-php/backend/sql/aggiornamento-wolfpress.sql`.
 5. Avvio in locale: `php -S localhost:8090 -t public public/index.php`. In produzione puntare la radice del sito a `public/` e usare **solo HTTPS** (`APP_ENV=produzione`).
@@ -40,6 +40,7 @@ Servono le estensioni PHP `pdo_mysql`, `sodium`, `curl`, `mbstring`.
 | `partiti`, `messaggi_redazione`, `letture_giornaliere` | schede dei partiti, chat di redazione e letture per giorno usate da `wolfpress-php` |
 | `clienti_atlante`, `referenti_clienti_atlante`, `siti_atlante`, `funzionalita_siti_atlante`, `offerte_atlante`, `campi_clienti_atlante` | **Atlante Civico**: clienti, mandati dei referenti, siti, funzioni facoltative, offerte, campi |
 | `modelli_documentali_master`, `versioni_modelli_master`, `fascicoli_atlante`, `documenti_atlante`, `firme_documenti_atlante`, `verifiche_atlante`, `audit_atlante` | **Atlante Civico**: modelli MASTER, fascicoli, documenti, prove di firma, verifiche, registro delle operazioni |
+| `registro_privacy` | registro di esportazioni, cancellazioni, pulizie automatiche, backup e ripristini |
 | `token_email`, `tentativi` | token monouso delle email e limite ai tentativi |
 
 ## Sicurezza
@@ -50,6 +51,42 @@ Servono le estensioni PHP `pdo_mysql`, `sodium`, `curl`, `mbstring`.
 - **Accesso**: blocco dell'account per 15 minuti dopo 5 errori, limite di tentativi per IP, risposte identiche per email esistenti o no, sessione rigenerata al login, cookie `HttpOnly`/`SameSite`/`Secure`, scadenza dopo 2 ore di inattività, tutte le sessioni chiuse al cambio password.
 - **Richieste**: token CSRF obbligatorio su ogni POST, CORS limitato a `CORS_ORIGINI`, solo prepared statement, validazione di ogni campo, errori interni mai mostrati al client.
 - **Stripe**: si usa Stripe Checkout, quindi i dati della carta non toccano mai questo server. L'importo è validato dal server e un pagamento diventa «pagato» solo con il webhook firmato di Stripe (firma, importo e sessione verificati; eventi ripetuti ignorati).
+
+## Privacy, backup ed email
+
+Quattro comandi da terminale, dentro `wolfpress-php/backend/php`. I primi due vanno **programmati** (cron su Linux, Utilità di pianificazione su Windows): senza programmazione non succede nulla da solo.
+
+| Comando | Quando | Cosa fa |
+|---|---|---|
+| `php bin/manutenzione.php` | ogni giorno | applica le scadenze di conservazione (sotto). Con `--prova` mostra che cosa farebbe senza modificare nulla |
+| `php bin/backup.php` | ogni notte | copia cifrata di database e file caricati, riletta per controllo; elimina i backup più vecchi di `BACKUP_GIORNI`. `--elenco` li mostra |
+| `php bin/ripristina.php FILE.wpbak` | quando serve | ripristina database e file (chiede conferma). Con `--verifica` controlla soltanto il backup |
+| `php bin/prova-email.php tuo@indirizzo.it` | dopo aver configurato la posta | mostra la configurazione, controlla SPF e DMARC del dominio e spedisce un'email di prova con il dialogo SMTP |
+
+Esempio di programmazione con cron:
+
+```
+30 2 * * * php /percorso/wolfpress-php/backend/php/bin/backup.php >> /var/log/wolfpress-backup.log 2>&1
+15 3 * * * php /percorso/wolfpress-php/backend/php/bin/manutenzione.php >> /var/log/wolfpress-manutenzione.log 2>&1
+```
+
+**Scadenze applicate da `manutenzione.php`** (tempi nelle voci `PRIVACY_...` del `.env`; i valori predefiniti sono una proposta, li decide il titolare del trattamento e vanno scritti nell'informativa):
+
+- registrazioni mai confermate: cancellate dopo 7 giorni;
+- lettori e politici che non accedono da 24 mesi: email di avviso, e dopo altri 30 giorni senza accessi l'account viene cancellato. Un accesso annulla l'avviso. Chi ha un abbonamento attivo non è considerato inattivo;
+- ticket risolti o chiusi: cancellati dopo 24 mesi, con i loro messaggi;
+- consenso alla newsletter: scade dopo 24 mesi (la newsletter si spegne, l'iscrizione resta);
+- token scaduti, tentativi di accesso, eventi Stripe vecchi e pagamenti mai completati.
+
+**Cancellazione di un account** (`src/Privacy.php`): elimina profilo, contenuti, iscrizioni, inviti, partecipazioni e ticket; disdice su Stripe gli abbonamenti attivi. Donazioni e abbonamenti pagati restano per gli obblighi di legge ma senza legame con la persona: se esistono, dell'account resta una riga anonima (senza nome, email, password, profilo). Editori, giornalisti e tecnici non si cancellano da soli perché gestiscono dati di una redazione o del servizio.
+
+**Registro**: esportazioni, cancellazioni, avvisi, pulizie, backup e ripristini finiscono in `registro_privacy`, con soli metadati.
+
+**Backup**: il file `.wpbak` è cifrato con `CHIAVE_BACKUP` e contiene database, archivio di Atlante Civico e loghi. **Non contiene il file `.env`**: senza le chiavi il backup non si apre e le email nel database restano illeggibili, quindi `.env` va conservato a parte in un posto sicuro. I backup vanno copiati anche fuori dal server (`BACKUP_CARTELLA` può puntare a un disco esterno o montato). Per il ripristino serve un utente MySQL che possa ricreare le tabelle (`DB_ADMIN_UTENTE`). Provare un ripristino su un server di prova almeno ogni tre mesi.
+
+**Posta**: in produzione usare `MAIL_DRIVER=smtp` con le credenziali del proprio fornitore e un mittente del proprio dominio; nel DNS del dominio servono i record SPF, DKIM e DMARC indicati dal fornitore, altrimenti le email finiscono nello spam. Se l'avviso di inattività non parte, l'account non viene cancellato: si riprova il giorno dopo.
+
+Su un database già esistente le novità si aggiungono con `wolfpress-php/backend/sql/aggiornamento-gdpr-2026-11.sql`.
 
 ## Atlante Civico
 

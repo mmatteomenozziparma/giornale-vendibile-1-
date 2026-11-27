@@ -7,6 +7,12 @@ declare(strict_types=1);
 
 final class Mailer
 {
+    /** Motivo dell'ultimo invio fallito (per bin/prova-email.php e per i log). */
+    public static string $ultimoErrore = '';
+
+    /** Se non è null, raccoglie il dialogo con il server SMTP (senza la password). */
+    public static ?array $dialogo = null;
+
     /**
      * Spedisce un'email di solo testo. Non lancia eccezioni: se l'invio
      * fallisce lo scrive nel log e restituisce false, così un problema
@@ -17,7 +23,9 @@ final class Mailer
         // Niente a-capo in indirizzi e oggetto: impedisce di iniettare intestazioni.
         $a = self::pulisci($a);
         $oggetto = self::pulisci($oggetto);
+        self::$ultimoErrore = '';
         if (filter_var($a, FILTER_VALIDATE_EMAIL) === false) {
+            self::$ultimoErrore = 'Indirizzo del destinatario non valido';
             return false;
         }
         $mittente = self::pulisci(Config::get('MAIL_MITTENTE', 'no-reply@localhost'));
@@ -39,7 +47,10 @@ final class Mailer
                     self::smtp($mittente, $a, $oggetto, $intestazioni, $corpo);
                     return true;
                 case 'mail':
-                    return mail($a, self::codifica($oggetto), $corpo, implode("\r\n", $intestazioni));
+                    if (!mail($a, self::codifica($oggetto), $corpo, implode("\r\n", $intestazioni))) {
+                        throw new RuntimeException('La funzione mail() di PHP ha rifiutato il messaggio');
+                    }
+                    return true;
                 default:
                     if (Config::produzione()) {
                         throw new RuntimeException('MAIL_DRIVER=log non è ammesso in produzione');
@@ -49,6 +60,7 @@ final class Mailer
                     return true;
             }
         } catch (Throwable $e) {
+            self::$ultimoErrore = $e->getMessage();
             error_log('Invio email fallito: ' . $e->getMessage());
             return false;
         }
@@ -70,6 +82,10 @@ final class Mailer
         $host = Config::obbligatorio('SMTP_HOST');
         $porta = (int) Config::get('SMTP_PORTA', '587');
         $sicurezza = Config::get('SMTP_SICUREZZA', 'tls');
+        // Senza cifratura la password e le email viaggerebbero in chiaro: ammesso solo per prove in locale.
+        if (!in_array($sicurezza, ['tls', 'ssl'], true) && ($sicurezza !== 'nessuna' || Config::produzione())) {
+            throw new RuntimeException('SMTP_SICUREZZA deve essere "tls" oppure "ssl"');
+        }
         $tls = ['ssl' => ['verify_peer' => true, 'verify_peer_name' => true, 'peer_name' => $host]];
 
         $socket = stream_socket_client(
@@ -98,8 +114,8 @@ final class Mailer
             }
             if (Config::get('SMTP_UTENTE') !== '') {
                 self::comando($socket, 'AUTH LOGIN', 334);
-                self::comando($socket, base64_encode(Config::get('SMTP_UTENTE')), 334);
-                self::comando($socket, base64_encode(Config::get('SMTP_PASSWORD')), 235);
+                self::comando($socket, base64_encode(Config::get('SMTP_UTENTE')), 334, '(nome utente)');
+                self::comando($socket, base64_encode(Config::get('SMTP_PASSWORD')), 235, '(password)');
             }
             self::comando($socket, "MAIL FROM:<$da>", 250);
             self::comando($socket, "RCPT TO:<$a>", 250);
@@ -108,15 +124,18 @@ final class Mailer
                 ["To: <$a>", 'Subject: ' . self::codifica($oggetto)],
                 $intestazioni
             )) . "\r\n\r\n" . $corpo;
-            self::comando($socket, $messaggio . "\r\n.", 250);
+            self::comando($socket, $messaggio . "\r\n.", 250, '(messaggio)');
             fwrite($socket, "QUIT\r\n");
         } finally {
             fclose($socket);
         }
     }
 
-    private static function comando($socket, string $comando, int $atteso): void
+    private static function comando($socket, string $comando, int $atteso, string $mostra = ''): void
     {
+        if (self::$dialogo !== null) {
+            self::$dialogo[] = '> ' . ($mostra !== '' ? $mostra : strtok($comando, "\r\n"));
+        }
         fwrite($socket, $comando . "\r\n");
         self::attendi($socket, $atteso);
     }
@@ -127,6 +146,9 @@ final class Mailer
             $riga = fgets($socket, 1024);
             if ($riga === false) {
                 throw new RuntimeException('Il server SMTP non risponde');
+            }
+            if (self::$dialogo !== null) {
+                self::$dialogo[] = '< ' . trim($riga);
             }
         } while (isset($riga[3]) && $riga[3] === '-');   // risposte su più righe
         if ((int) substr($riga, 0, 3) !== $atteso) {
@@ -220,6 +242,29 @@ final class Mailer
     {
         $importo = number_format($centesimi / 100, 2, ',', '.');
         return self::invia($a, 'Grazie per la tua donazione', "Ciao $nome,\n\nabbiamo ricevuto la tua donazione di € $importo a favore di $destinatario.\nGrazie di cuore." . self::firma());
+    }
+
+    public static function avvisoInattivita(string $a, string $nome, int $giorni, string $tipo): bool
+    {
+        $base = Config::get($tipo === 'user' ? 'SITO_URL' : 'PORTALE_URL');
+        return self::invia($a, 'Il tuo account sta per essere cancellato', "Ciao $nome,\n\nnon accedi al tuo account da molto tempo.\n"
+            . "Per non conservare i tuoi dati più del necessario, tra $giorni giorni l'account verrà cancellato insieme ai dati collegati.\n\n"
+            . "Se vuoi tenerlo ti basta accedere una volta" . ($base !== '' ? ":\n\n$base/login.php" : '.') . "\n\n"
+            . 'Se non ti serve più non devi fare nulla.' . self::firma());
+    }
+
+    public static function accountEliminato(string $a, string $nome, bool $automatica): bool
+    {
+        return self::invia($a, 'Il tuo account è stato cancellato', "Ciao $nome,\n\n"
+            . ($automatica ? "il tuo account è stato cancellato perché inattivo da molto tempo.\n" : "come richiesto, il tuo account è stato cancellato.\n")
+            . "I tuoi dati personali sono stati eliminati. Restano, senza il tuo nome, solo i dati che la legge impone di conservare (per esempio le ricevute dei pagamenti).\n"
+            . 'Questo è l\'ultimo messaggio che ricevi da noi.' . self::firma());
+    }
+
+    public static function prova(string $a): bool
+    {
+        return self::invia($a, 'Prova del servizio di posta', "Questa è un'email di prova inviata da " . Config::get('MAIL_NOME_MITTENTE', 'WolfPress') . ".\n\n"
+            . "Se la leggi, l'invio funziona. Controlla anche che non sia finita nella posta indesiderata:\nin quel caso mancano o sono errati i record SPF, DKIM o DMARC del dominio del mittente." . self::firma());
     }
 
     public static function ticketAperto(string $a, string $nome, string $codice, string $oggetto): bool

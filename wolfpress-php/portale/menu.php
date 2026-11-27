@@ -133,7 +133,8 @@ if ($ruolo === '') {
 } elseif ($area === 'testata' && Auth::testata() === '') {
     $gruppi = ['Primo avvio' => [['testata', 'nuova', 'Crea la tua testata', 'bi-newspaper', url('testata')]]];
 } else {
-    $gruppi = ['Portale' => [['home', 'home', 'Le tue aree', 'bi-grid', url('home')]]] + ($voci[$ruolo][$contesto] ?? []);
+    $gruppi = ['Portale' => [['home', 'home', 'Le tue aree', 'bi-grid', url('home')]]] + ($voci[$ruolo][$contesto] ?? [])
+        + ['Privacy' => [['home', 'dati', 'I miei dati', 'bi-shield-lock', url('dati')]]];
 }
 
 [$nomeContesto, $sottotitolo, $siglaContesto, $coloreContesto] = $contesti[$contesto];

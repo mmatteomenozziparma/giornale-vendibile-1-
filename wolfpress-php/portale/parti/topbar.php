@@ -48,6 +48,7 @@ $ruolo = $utente['ruolo'] ?? '';
                     <?= e(Auth::etichettaRuolo()) ?>
                 </p>
                 <a class="dropdown-item" href="<?= e(url('home')) ?>"><i class="bi bi-grid" aria-hidden="true"></i> Le tue aree</a>
+                <a class="dropdown-item" href="<?= e(url('dati')) ?>"><i class="bi bi-shield-lock" aria-hidden="true"></i> I miei dati</a>
                 <?php if ($ruolo === 'editore'): ?>
                     <div class="dropdown-divider"></div>
                     <p class="dropdown-header">Le tue testate</p>

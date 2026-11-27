@@ -55,6 +55,10 @@ $euro = static fn ($centesimi): string => '€ ' . number_format((int) $centesim
                         <p>Stai seguendo <?= e($a['nome']) ?>.</p>
                         <button class="btn btn-wp-bordo" type="submit">Smetti di seguire</button>
                     <?php else: ?>
+                        <div class="form-check mb-2">
+                            <input class="form-check-input" type="checkbox" id="newsletter" name="newsletter" value="1">
+                            <label class="form-check-label" for="newsletter">Voglio ricevere anche la newsletter per email (facoltativo, revocabile dal tuo account)</label>
+                        </div>
                         <button class="btn btn-wp" type="submit">Segui <?= e($a['nome']) ?></button>
                     <?php endif; ?>
                 </form>

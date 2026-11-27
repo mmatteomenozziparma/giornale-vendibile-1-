@@ -92,6 +92,10 @@ final class TecnicoController extends PortaleController
             'inAttesa' => Database::righe(
                 "SELECT id, tipo, nome, cognome, creato_il FROM generalita WHERE stato = 'in_approvazione' ORDER BY creato_il"
             ),
+            'politici' => Database::righe(
+                "SELECT g.id, g.nome, g.cognome, g.stato, g.ultimo_accesso_il, p.partito FROM generalita g JOIN politici p ON p.generalita_id = g.id
+                 WHERE g.eliminato_il IS NULL ORDER BY g.cognome, g.nome"
+            ),
         ]);
     }
     public function approva(): void
@@ -105,6 +109,20 @@ final class TecnicoController extends PortaleController
             $this->avviso($errore->getMessage(), 'errore');
         }
         $this->vai('tecnico/account');
+    }
+    /** Cancella l'account di un politico su richiesta dell'interessato (diritto alla cancellazione). */
+    public function eliminaPolitico(): void
+    {
+        $this->soloPost();
+        try {
+            $esito = Privacy::elimina((int) $this->campo('id', 20), 'staff');
+            $this->avviso($esito === 'cancellato'
+                ? 'Account cancellato: non resta alcun dato.'
+                : 'Account cancellato: restano solo, in forma anonima, i dati che la legge impone di conservare.');
+        } catch (ErroreApi $errore) {
+            $this->avviso($errore->getMessage(), 'errore');
+        }
+        $this->vai('tecnico/account', [], 'politici');
     }
     /* ---------- Partiti ---------- */
     public function partiti(): void

@@ -30,9 +30,11 @@ final class AccountController extends SitoController
         $this->vista('account', [
             'titolo' => 'Il tuo account · WolfPress',
             'lettore' => $lettore,
+            'mesiNewsletter' => Privacy::giorni('PRIVACY_NEWSLETTER_MESI', 24),
+            'mesiInattivita' => Privacy::giorni('PRIVACY_INATTIVITA_MESI', 24),
             'eventi' => Evento::partecipazioni(),
             'iscrizioni' => !$lettore ? [] : Database::righe(
-                "SELECT COALESCE(j.nome, TRIM(CONCAT(g.nome, ' ', g.cognome))) AS nome, j.slug AS testata, p.slug AS politico
+                "SELECT i.id, i.newsletter, COALESCE(j.nome, TRIM(CONCAT(g.nome, ' ', g.cognome))) AS nome, j.slug AS testata, p.slug AS politico
                  FROM iscrizioni i LEFT JOIN giornali j ON j.id = i.giornale_id
                  LEFT JOIN politici p ON p.id = i.politico_id LEFT JOIN generalita g ON g.id = p.generalita_id
                  WHERE i.user_id = ? ORDER BY i.creato_il DESC",
@@ -124,6 +126,55 @@ final class AccountController extends SitoController
         }
         $this->avviso('Password salvata: ora puoi accedere.');
         $this->vai('account');
+    }
+
+    /** Scarica un file JSON con tutti i dati personali dell'account collegato. */
+    public function scaricaDati(): void
+    {
+        $this->soloPost();
+        try {
+            $dati = Privacy::esporta(Account::richiedi());
+        } catch (ErroreApi $errore) {
+            $this->avviso($errore->getMessage(), 'errore');
+            $this->vai('account');
+        }
+        header('Content-Type: application/json; charset=utf-8');
+        header('Content-Disposition: attachment; filename="i-miei-dati-' . date('Y-m-d') . '.json"');
+        echo json_encode($dati, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
+    }
+
+    /** Accende (consenso con data) o spegne la newsletter di un'iscrizione. */
+    public function newsletter(): void
+    {
+        $this->soloPost();
+        $attiva = $this->campo('attiva', 1) === '1';
+        try {
+            Privacy::newsletter(Account::richiedi(), (int) $this->campo('iscrizione', 20), $attiva);
+            $this->avviso($attiva ? 'Newsletter attivata: puoi revocare il consenso da qui in ogni momento.' : 'Newsletter disattivata.');
+        } catch (ErroreApi $errore) {
+            $this->avviso($errore->getMessage(), 'errore');
+        }
+        $this->vai('account', [], 'iscrizioni');
+    }
+
+    /** Cancella l'account collegato, dopo conferma con la password. */
+    public function elimina(): void
+    {
+        $this->soloPost();
+        if ($this->campo('conferma', 1) !== '1') {
+            $this->avviso('Per cancellare l\'account spunta la casella di conferma.', 'errore');
+            $this->vai('account', [], 'privacy');
+        }
+        try {
+            Privacy::eliminaMio(Account::richiedi(), (string) ($_POST['password'] ?? ''));
+        } catch (ErroreApi $errore) {
+            $this->avviso($errore->getMessage(), 'errore');
+            $this->vai('account', [], 'privacy');
+        }
+        Auth::esci();
+        Auth::avviaSessione();
+        $this->avviso('Il tuo account è stato cancellato. Ti abbiamo inviato un\'email di conferma.');
+        $this->vai('account/accedi');
     }
 
     public function esci(): void

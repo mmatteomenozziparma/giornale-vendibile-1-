@@ -17,19 +17,28 @@ final class Stripe
 {
     private const API = 'https://api.stripe.com/v1';
 
+    private static function chiave(): string
+    {
+        $chiave = Config::get('STRIPE_CHIAVE_SEGRETA');
+        if ($chiave === '') {
+            throw new ErroreApi('I pagamenti non sono ancora configurati su questo sito.', 503);
+        }
+        return $chiave;
+    }
+
     /** Chiamata autenticata alle API Stripe (TLS verificato). */
-    public static function chiama(string $percorso, array $parametri, string $idempotenza): array
+    public static function chiama(string $percorso, array $parametri, string $idempotenza, string $metodo = 'POST'): array
     {
         $curl = curl_init((Config::produzione() ? self::API : Config::get('STRIPE_API_BASE', self::API)) . $percorso);
         curl_setopt_array($curl, [
-            CURLOPT_POST => true,
+            CURLOPT_CUSTOMREQUEST => $metodo,
             CURLOPT_POSTFIELDS => http_build_query($parametri),
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_TIMEOUT => 20,
             CURLOPT_SSL_VERIFYPEER => true,
             CURLOPT_SSL_VERIFYHOST => 2,
             CURLOPT_HTTPHEADER => [
-                'Authorization: Bearer ' . Config::obbligatorio('STRIPE_CHIAVE_SEGRETA'),
+                'Authorization: Bearer ' . self::chiave(),
                 'Idempotency-Key: ' . $idempotenza,
             ],
         ]);
@@ -58,6 +67,15 @@ final class Stripe
         return $riuscito
             ? "$frontend/$cosa-ok?sessione={CHECKOUT_SESSION_ID}"
             : "$frontend/$cosa-" . ($cosa === 'donazione' ? 'annullata' : 'annullato');
+    }
+
+    /** Disdice subito un abbonamento: Stripe smette di addebitare. */
+    public static function annullaAbbonamento(string $idStripe): void
+    {
+        if (!preg_match('/^sub_[A-Za-z0-9_]+$/', $idStripe)) {
+            throw new RuntimeException('Identificativo di abbonamento non valido');
+        }
+        self::chiama('/subscriptions/' . $idStripe, [], 'disdetta-' . $idStripe, 'DELETE');
     }
 
     /** Checkout per una donazione una tantum. */

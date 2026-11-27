@@ -39,6 +39,7 @@ return [
     'atlante-cliente' => ['atlante', 'cliente'],      // Atlante Civico: scheda di un cliente (referenti, siti, offerte, verifiche).
     'atlante-fascicolo' => ['atlante', 'fascicolo'],  // Atlante Civico: fascicolo con documenti e firme.
     'atlante-modelli' => ['atlante', 'modelli'],      // Atlante Civico: modelli documentali MASTER.
+    'i-miei-dati' => ['dati', 'index'],               // Privacy: scarica i miei dati, cancella l'account.
     'errore' => ['errore', 'nonTrovata'],       // Pagina di errore del portale (404, 403, 500).
     'logo' => ['media', 'logo'],                    // Logo caricato dal configuratore (immagine, senza HTML).
 ];
