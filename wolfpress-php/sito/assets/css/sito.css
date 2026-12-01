@@ -370,32 +370,39 @@ a.wp-badge:hover { background: var(--wp-forest); color: #fff; }
 .wp-atlante-home-persone li > a:hover { color: #fff; }
 
 /* --- Accesso con Google, Microsoft, Apple, Facebook ------------------------------------- */
-.wp-social { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 0.6rem; margin-bottom: 0.75rem; }
+.wp-social { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; margin-bottom: 0.9rem; }
+.wp-social-etichetta { margin-right: 0.2rem; font-size: 0.8rem; font-weight: 700; color: var(--wp-muted); }
+/* Un pallino per fornitore, con dentro solo il suo logo (il nome resta per chi usa uno screen reader e al passaggio del mouse). */
 .wp-social-pulsante {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.55rem;
-  padding: 0.65rem 0.9rem;
+  display: inline-grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
   border: 1px solid #c9ced6;
-  border-radius: 0.55rem;
+  border-radius: 50%;
   background: #fff;
   color: var(--wp-ink);
-  font-size: 0.88rem;
-  font-weight: 700;
+  font-size: 1.35rem;
+  line-height: 1;
   text-decoration: none;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
 }
-.wp-social-pulsante:hover { border-color: var(--wp-ink); background: var(--wp-soft); color: var(--wp-ink); }
-.wp-social-pulsante .bi { font-size: 1.1rem; }
-.wp-social-google .bi { color: #d93025; }
-.wp-social-microsoft .bi { color: #0067b8; }
-.wp-social-facebook .bi { color: #1877f2; }
-.wp-social-github .bi { color: #24292f; }
-.wp-social-linkedin .bi { color: #0a66c2; }
-.wp-social-wordpress .bi { color: #3858e9; }
-.wp-social-disqus .bi { color: #2e9fff; }
+.wp-social-pulsante:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(17, 24, 39, 0.18); }
+.wp-social-lettera { font-weight: 900; }
+.wp-social-google { color: #d93025; }
+.wp-social-microsoft { color: #0067b8; }
 .wp-social-apple { border-color: #000; background: #000; color: #fff; }
-.wp-social-apple:hover { background: #222; color: #fff; }
+.wp-social-facebook { border-color: #1877f2; background: #1877f2; color: #fff; }
+.wp-social-github { border-color: #24292f; background: #24292f; color: #fff; }
+.wp-social-x { border-color: #000; background: #000; color: #fff; }
+.wp-social-linkedin { border-color: #0a66c2; background: #0a66c2; color: #fff; }
+.wp-social-wordpress { border-color: #3858e9; background: #3858e9; color: #fff; }
+.wp-social-disqus { border-color: #2e9fff; background: #2e9fff; color: #fff; }
+.wp-social-pulsante:hover { color: inherit; }
+.wp-social-apple:hover, .wp-social-facebook:hover, .wp-social-github:hover, .wp-social-x:hover,
+.wp-social-linkedin:hover, .wp-social-wordpress:hover, .wp-social-disqus:hover { color: #fff; }
+.wp-social-google:hover { color: #d93025; }
+.wp-social-microsoft:hover { color: #0067b8; }
 .wp-oppure { display: flex; align-items: center; gap: 0.8rem; margin: 1rem 0; font-size: 0.74rem; font-weight: 700; color: var(--wp-muted); text-transform: uppercase; letter-spacing: 0.06em; }
 .wp-oppure::before, .wp-oppure::after { content: ""; flex: 1; height: 1px; background: var(--wp-line); }
 

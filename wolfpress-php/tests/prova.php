@@ -582,8 +582,8 @@ function accessoSocial(Browser $b, string $fornitore, array $persona, ?string $s
     return $b->get('sito/social.php?' . http_build_query(['code' => $codice, 'state' => $stateFalso ?? ($q['state'] ?? '')]));
 }
 $html = $visitatore->get('sito/index.php?r=account/accedi');
-verifica('pagina di accesso con i pulsanti dei fornitori configurati', str_contains($html, 'Continua con Google') && str_contains($html, 'Continua con Microsoft') && str_contains($html, 'Continua con Facebook'), $html);
-verifica('anche la registrazione ha i pulsanti', str_contains($visitatore->get('sito/index.php?r=account/registrati'), 'Continua con Google'));
+verifica('pagina di accesso con i pulsanti dei fornitori configurati', str_contains($html, 'aria-label="Continua con Google"') && str_contains($html, 'aria-label="Continua con Microsoft"') && str_contains($html, 'aria-label="Continua con Facebook"'), $html);
+verifica('anche la registrazione ha i pulsanti', str_contains($visitatore->get('sito/index.php?r=account/registrati'), 'aria-label="Continua con Google"'));
 $mario = new Browser();
 $mario->get('sito/social.php?azione=avvia&fornitore=google', false);
 verifica('la partenza porta dal fornitore con state, nonce e PKCE', $mario->stato === 303 && preg_match('#^Location: http://127\.0\.0\.1:8093/google/autorizza\?.*state=[a-f0-9]{48}.*nonce=[a-f0-9]{32}.*code_challenge=#mi', $mario->intestazioni) === 1, $mario->intestazioni);
@@ -640,7 +640,7 @@ verifica('ritorno in POST (Apple): nessun cookie nuovo, si riparte in GET', $rit
 
 echo "== Altri fornitori: GitHub, LinkedIn, WordPress.com, Disqus, X ==\n";
 $html = $visitatore->get('sito/index.php?r=account/accedi');
-verifica('pulsanti per GitHub, X, LinkedIn, WordPress.com e Disqus', str_contains($html, 'Continua con GitHub') && str_contains($html, 'Continua con X') && str_contains($html, 'Continua con LinkedIn') && str_contains($html, 'Continua con WordPress.com') && str_contains($html, 'Continua con Disqus'), $html);
+verifica('pulsanti per GitHub, X, LinkedIn, WordPress.com e Disqus', str_contains($html, 'aria-label="Continua con GitHub"') && str_contains($html, 'aria-label="Continua con X"') && str_contains($html, 'aria-label="Continua con LinkedIn"') && str_contains($html, 'aria-label="Continua con WordPress.com"') && str_contains($html, 'aria-label="Continua con Disqus"'), $html);
 foreach (['github' => 'GitHub', 'linkedin' => 'LinkedIn', 'wordpress' => 'WordPress.com'] as $slugF => $nomeF) {
     $html = accessoSocial(new Browser(), $slugF, ['sub' => "$slugF-$s", 'email' => "$slugF$s@social.example", 'email_verified' => true, 'given_name' => 'Gino', 'family_name' => ucfirst($slugF) . $s]);
     verifica("$nomeF con email verificata: account attivo", str_contains($html, "Accesso effettuato con $nomeF") && str_contains($html, 'Gino ' . ucfirst($slugF) . $s), $html);
