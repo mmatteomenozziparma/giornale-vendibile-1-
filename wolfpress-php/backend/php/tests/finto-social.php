@@ -27,7 +27,18 @@ if ($azione === 'token') {
     ];
     echo json_encode(['access_token' => 'accesso-di-prova', 'id_token' => $b64('{"alg":"none"}') . '.' . $b64(json_encode($token)) . '.' . $b64('firma')]);
 } elseif ($azione === 'profilo') {
-    echo json_encode(['id' => $persona['sub'], 'email' => $persona['email'] ?? '', 'first_name' => $persona['given_name'] ?? '', 'last_name' => $persona['family_name'] ?? '']);
+    // Una risposta sola con i nomi dei campi usati dai vari fornitori (Facebook, GitHub, X, LinkedIn, WordPress.com, Disqus).
+    $nome = trim(($persona['given_name'] ?? '') . ' ' . ($persona['family_name'] ?? ''));
+    $email = $fornitore === 'x' ? '' : ($persona['email'] ?? '');
+    echo json_encode([
+        'id' => $persona['sub'], 'ID' => $persona['sub'], 'sub' => $persona['sub'], 'email' => $email, 'email_verified' => $persona['email_verified'] ?? false,
+        'first_name' => $persona['given_name'] ?? '', 'last_name' => $persona['family_name'] ?? '', 'given_name' => $persona['given_name'] ?? '', 'family_name' => $persona['family_name'] ?? '',
+        'name' => $nome, 'display_name' => $nome,
+        'data' => ['id' => $persona['sub'], 'name' => $nome],
+        'response' => ['id' => $persona['sub'], 'name' => $nome, 'email' => $email],
+    ]);
+} elseif ($azione === 'email') {
+    echo json_encode([['email' => 'secondaria@social.example', 'primary' => false, 'verified' => true], ['email' => $persona['email'] ?? '', 'primary' => true, 'verified' => $persona['email_verified'] ?? false]]);
 } else {
     http_response_code(404);
     echo '{}';

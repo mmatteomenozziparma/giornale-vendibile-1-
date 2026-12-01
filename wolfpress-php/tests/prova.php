@@ -7,7 +7,7 @@
  *   2. in backend/php/.env: MAIL_DRIVER=log, STRIPE_API_BASE=http://127.0.0.1:8092,
  *      STRIPE_SEGRETO_WEBHOOK=whsec_prova, PORTALE_URL=http://127.0.0.1:8080/portale,
  *      SITO_URL=http://127.0.0.1:8080/sito
- *      per l'accesso social: SOCIAL_BASE_PROVA=http://127.0.0.1:8093 e, per google, microsoft e facebook,
+ *      per l'accesso social: SOCIAL_BASE_PROVA=http://127.0.0.1:8093 e, per google, microsoft, facebook, github, x, linkedin, wordpress e disqus,
  *      SOCIAL_<NOME>_ID=prova-<nome> e SOCIAL_<NOME>_SEGRETO=segreto (senza, quella parte della prova fallisce)
  *   3. PASSWORD_DEMO=Password-demo-2026 php bin/importa-demo.php
  *   4. php tests/prova.php
@@ -571,11 +571,11 @@ verifica('registro delle operazioni visibile allo staff', str_contains($html, 'R
 
 echo "== Accesso con Google, Microsoft, Facebook (finto fornitore) ==\n";
 /** Sceglie la persona che il finto fornitore restituirà, poi fa il giro completo: partenza, fornitore, ritorno. */
-function accessoSocial(Browser $b, string $fornitore, array $persona, ?string $stateFalso = null): string
+function accessoSocial(Browser $b, string $fornitore, array $persona, ?string $stateFalso = null, string $torna = ''): string
 {
     global $backend;
     file_put_contents("$backend/storage/finto-social.json", json_encode($persona));
-    $b->get("sito/social.php?azione=avvia&fornitore=$fornitore", false);
+    $b->get("sito/social.php?azione=avvia&fornitore=$fornitore" . ($torna !== '' ? "&torna=$torna" : ''), false);
     preg_match('/^Location: (\S+)/mi', $b->intestazioni, $m);
     parse_str((string) parse_url($m[1] ?? '', PHP_URL_QUERY), $q);
     $codice = rtrim(strtr(base64_encode(json_encode(['nonce' => $q['nonce'] ?? ''])), '+/', '-_'), '=');
@@ -637,6 +637,62 @@ verifica('chi non ha password cancella l\'account scrivendo ELIMINA', str_contai
 $ritorno = new Browser();
 $ritorno->chiama('sito/social.php', ['code' => 'abc', 'state' => 'def'], false);
 verifica('ritorno in POST (Apple): nessun cookie nuovo, si riparte in GET', $ritorno->stato === 303 && !str_contains(strtolower($ritorno->intestazioni), 'set-cookie') && str_contains($ritorno->intestazioni, 'social.php?code=abc&state=def'), $ritorno->intestazioni);
+
+echo "== Altri fornitori: GitHub, LinkedIn, WordPress.com, Disqus, X ==\n";
+$html = $visitatore->get('sito/index.php?r=account/accedi');
+verifica('pulsanti per GitHub, X, LinkedIn, WordPress.com e Disqus', str_contains($html, 'Continua con GitHub') && str_contains($html, 'Continua con X') && str_contains($html, 'Continua con LinkedIn') && str_contains($html, 'Continua con WordPress.com') && str_contains($html, 'Continua con Disqus'), $html);
+foreach (['github' => 'GitHub', 'linkedin' => 'LinkedIn', 'wordpress' => 'WordPress.com'] as $slugF => $nomeF) {
+    $html = accessoSocial(new Browser(), $slugF, ['sub' => "$slugF-$s", 'email' => "$slugF$s@social.example", 'email_verified' => true, 'given_name' => 'Gino', 'family_name' => ucfirst($slugF) . $s]);
+    verifica("$nomeF con email verificata: account attivo", str_contains($html, "Accesso effettuato con $nomeF") && str_contains($html, 'Gino ' . ucfirst($slugF) . $s), $html);
+}
+$html = accessoSocial(new Browser(), 'github', ['sub' => "github-nv-$s", 'email' => "mario$s@social.example", 'email_verified' => false, 'given_name' => 'Finto', 'family_name' => 'Mario']);
+verifica('GitHub con email non verificata: l\'account esistente non viene aperto', str_contains($html, 'Esiste già un account con questa email'), $html);
+$html = accessoSocial(new Browser(), 'disqus', ['sub' => "disqus-$s", 'email' => "disqus$s@social.example", 'given_name' => 'Dina', 'family_name' => 'Disqus']);
+verifica('Disqus non garantisce l\'email: account da confermare', str_contains($html, 'Ci siamo quasi') && Database::valore('SELECT stato FROM generalita WHERE email_hash = ?', [Cifratura::indiceEmail("disqus$s@social.example")]) === 'da_verificare', $html);
+$ics = new Browser();
+$html = accessoSocial($ics, 'x', ['sub' => "x-$s", 'email' => 'ignorata@social.example', 'given_name' => 'Ivo', 'family_name' => "Ics$s"]);
+verifica('X non comunica l\'email: viene chiesta in una pagina a parte', str_contains($html, 'Manca solo la tua email') && Database::valore('SELECT 1 FROM identita_social WHERE soggetto = ?', ["x-$s"]) === null, $html);
+$html = $ics->post('sito/social-email.php', 'sito/index.php?r=social/completa', ['email' => "mario$s@social.example", 'privacy' => '1']);
+verifica('X: non si può indicare l\'email di un account già esistente', str_contains($html, 'Esiste già un account con questa email') && str_contains($html, 'Manca solo la tua email'), $html);
+$html = $ics->post('sito/social-email.php', 'sito/index.php?r=social/completa', ['email' => "ivo$s@social.example", 'privacy' => '1']);
+verifica('X: con l\'email indicata nasce un account da confermare', str_contains($html, 'Ci siamo quasi') && Database::valore('SELECT stato FROM generalita WHERE email_hash = ?', [Cifratura::indiceEmail("ivo$s@social.example")]) === 'da_verificare', $html);
+$ics->get(ultimoLink('verifica'));
+verifica('X: dopo la conferma si entra', str_contains(accessoSocial($ics, 'x', ['sub' => "x-$s"]), "Ivo Ics$s"));
+
+echo "== Commenti: accesso obbligatorio ==\n";
+$slugC = 'la-settimana-in-cinque-notizie';
+$idArticoloC = Database::valore('SELECT id FROM articoli_giornali WHERE slug = ?', [$slugC]);
+$html = $visitatore->get("sito/index.php?r=notizie/articolo&slug=$slugC");
+verifica('chi non è collegato vede «Accedi per commentare» con i pulsanti, non il modulo', str_contains($html, 'Accedi per commentare') && str_contains($html, "fornitore=github&amp;torna=$slugC") && str_contains($html, "login.php?torna=$slugC") && !str_contains($html, 'name="testo"'), $html);
+$anonimo = new Browser();
+$anonimo->chiama('sito/index.php?r=notizie/commenta', ['slug' => $slugC, 'testo' => 'Commento senza accesso'], true);
+verifica('senza accesso il commento viene rifiutato', $anonimo->stato === 400 && (int) Database::valore('SELECT COUNT(*) FROM commenti_articoli') === 0);
+$carla = new Browser();
+$html = accessoSocial($carla, 'github', ['sub' => "github-carla-$s", 'email' => "carla$s@social.example", 'email_verified' => true, 'given_name' => 'Carla', 'family_name' => "Neri$s"], null, $slugC);
+verifica('dopo l\'accesso si torna all\'articolo, con il modulo per commentare', str_contains($carla->indirizzo, "articolo.php?slug=$slugC") && str_contains($html, 'name="testo"') && str_contains($html, 'Scrivi un commento come Carla'), $carla->indirizzo);
+$html = $carla->post("sito/index.php?r=notizie/articolo&slug=$slugC", 'sito/index.php?r=notizie/commenta', ['slug' => $slugC, 'testo' => "Bel pezzo $s <script>alert(1)</script>"]);
+verifica('commento pubblicato, con il testo reso innocuo', str_contains($html, 'Commento pubblicato') && str_contains($html, "Bel pezzo $s &lt;script&gt;") && !str_contains($html, '<script>alert(1)') && str_contains($html, 'Carla N.'), $html);
+$html = $carla->post("sito/index.php?r=notizie/articolo&slug=$slugC", 'sito/index.php?r=notizie/commenta', ['slug' => $slugC, 'testo' => 'a']);
+verifica('commento troppo corto rifiutato', str_contains($html, 'Il commento deve avere') && (int) Database::valore('SELECT COUNT(*) FROM commenti_articoli') === 1, $html);
+verifica('il visitatore legge il commento e il conteggio', str_contains($html = $visitatore->get("sito/index.php?r=notizie/articolo&slug=$slugC"), "Bel pezzo $s") && str_contains($html, '1 commento') && !str_contains($html, 'Elimina il mio commento'), $html);
+$idCommento = (string) Database::valore('SELECT id FROM commenti_articoli WHERE articolo_id = ?', [$idArticoloC]);
+$html = $mario->post("sito/index.php?r=notizie/articolo&slug=$slugC", 'sito/index.php?r=notizie/elimina-commento', ['id' => $idCommento]);
+verifica('un altro lettore non può eliminare il commento', str_contains($html, 'Non puoi togliere questo commento') && (int) Database::valore('SELECT COUNT(*) FROM commenti_articoli') === 1, $html);
+$html = $mario->post("sito/index.php?r=notizie/articolo&slug=$slugC", 'sito/index.php?r=notizie/nascondi-commento', ['id' => $idCommento]);
+verifica('né nasconderlo: la moderazione è dell\'editore', str_contains($html, 'Non puoi togliere questo commento') && Database::valore('SELECT stato FROM commenti_articoli WHERE id = ?', [$idCommento]) === 'visibile', $html);
+$mario->post("sito/index.php?r=notizie/articolo&slug=$slugC", 'sito/index.php?r=notizie/commenta', ['slug' => $slugC, 'testo' => "Commento da moderare $s"]);
+$idDaModerare = (string) Database::valore('SELECT id FROM commenti_articoli WHERE testo = ?', ["Commento da moderare $s"]);
+$html = $editore->get("sito/index.php?r=notizie/articolo&slug=$slugC");
+verifica('l\'editore della testata vede il pulsante di moderazione', str_contains($html, 'Nascondi (moderazione)'), $html);
+$html = $editore->post("sito/index.php?r=notizie/articolo&slug=$slugC", 'sito/index.php?r=notizie/nascondi-commento', ['id' => $idDaModerare]);
+verifica('l\'editore nasconde un commento: sparisce dalla pagina', str_contains($html, 'Commento nascosto') && !str_contains($visitatore->get("sito/index.php?r=notizie/articolo&slug=$slugC"), "Commento da moderare $s"), $html);
+$dati = json_decode($carla->post('sito/index.php?r=account', 'sito/index.php?r=account/scarica-dati', []), true);
+verifica('«Scarica i miei dati» contiene i commenti', str_contains((string) ($dati['commenti'][0]['testo'] ?? ''), "Bel pezzo $s"), $dati);
+$html = $carla->post("sito/index.php?r=notizie/articolo&slug=$slugC", 'sito/index.php?r=notizie/elimina-commento', ['id' => $idCommento]);
+verifica('l\'autore elimina il proprio commento', str_contains($html, 'Commento eliminato') && Database::valore('SELECT 1 FROM commenti_articoli WHERE id = ?', [$idCommento]) === null, $html);
+$carla->post("sito/index.php?r=notizie/articolo&slug=$slugC", 'sito/index.php?r=notizie/commenta', ['slug' => $slugC, 'testo' => "Ultimo commento $s"]);
+$carla->post('sito/index.php?r=account', 'sito/index.php?r=account/elimina', ['password' => 'ELIMINA', 'conferma' => '1']);
+verifica('cancellando l\'account spariscono anche i suoi commenti', Database::valore('SELECT 1 FROM commenti_articoli WHERE testo = ?', ["Ultimo commento $s"]) === null);
 @unlink("$backend/storage/finto-social.json");
 
 echo "== Menu per contesto ==\n";
@@ -676,7 +732,7 @@ verifica('non contiene la password né dati di altre persone', !str_contains($js
 $json = $politico->post('portale/index.php?r=dati', 'portale/index.php?r=dati/scarica', []);
 $suoi = json_decode($json, true);
 verifica('politico: il file contiene profilo, articoli (anche la bozza) ed eventi organizzati', ($suoi['account']['tipo'] ?? '') === 'politico' && count($suoi['articoli'] ?? []) === 2 && count($suoi['eventi_organizzati'] ?? []) >= 1 && isset($suoi['mandati_atlante_civico'][0]), $suoi);
-verifica('ogni esportazione è registrata', (int) Database::valore("SELECT COUNT(*) FROM registro_privacy WHERE azione = 'esportazione'") === 3);   // due qui, una nella prova dell'accesso social
+verifica('ogni esportazione è registrata', (int) Database::valore("SELECT COUNT(*) FROM registro_privacy WHERE azione = 'esportazione'") === 4);   // due qui, due nelle prove di accesso social e commenti
 (new Browser())->get('sito/index.php?r=account/scarica-dati');
 $html = $editore->get('portale/index.php?r=dati');
 verifica('portale: pagina «I miei dati»; un editore non ha la cancellazione automatica', $editore->stato === 200 && str_contains($html, 'Scarica i miei dati') && str_contains($html, 'scrivi all\'assistenza'), $html);
@@ -724,7 +780,7 @@ verifica('abbonamento disdetto, iscrizioni e partecipazioni cancellate', Databas
     && (int) Database::valore('SELECT COUNT(*) FROM iscrizioni WHERE user_id = ?', [$uidLia]) === 0 && (int) Database::valore('SELECT COUNT(*) FROM eventi_partecipanti WHERE user_id = ?', [$uidLia]) === 0);
 verifica('la donazione pagata resta, ma senza legame con la persona', (int) Database::valore("SELECT COUNT(*) FROM donazioni WHERE id = ? AND user_id IS NULL AND messaggio IS NULL AND stato = 'pagata'", [$donazione['id']]) === 1
     && Database::valore('SELECT nome FROM generalita WHERE id = ?', [$gidLia]) === 'Account eliminato');
-verifica('cancellazioni registrate senza dati personali', (int) Database::valore("SELECT COUNT(*) FROM registro_privacy WHERE azione IN ('cancellazione','anonimizzazione')") === 4
+verifica('cancellazioni registrate senza dati personali', (int) Database::valore("SELECT COUNT(*) FROM registro_privacy WHERE azione IN ('cancellazione','anonimizzazione')") === 5
     && (int) Database::valore("SELECT COUNT(*) FROM registro_privacy WHERE dettaglio LIKE '%@%' OR dettaglio LIKE '%Rossi%'") === 0);
 
 echo "== Privacy: scadenze automatiche (bin/manutenzione.php) ==\n";

@@ -24,6 +24,7 @@ return [
     'registrazione' => ['account', 'registrati'],// Iscrizione dei lettori.
     'password' => ['account', 'password'],      // Password dimenticata e scelta della nuova password.
     'social' => ['social', 'ritorno'],          // Ritorno da Google, Microsoft, Apple o Facebook dopo l'accesso.
+    'social-email' => ['social', 'email'],      // Registrazione con un fornitore che non comunica l'email: la si chiede qui.
     'account' => ['account', 'index'],          // Account del lettore: iscrizioni, abbonamenti, donazioni, eventi.
     'sostieni' => ['sostieni', 'index'],        // Sostieni una testata o un politico: segui, dona, abbonati.
     'grazie' => ['sostieni', 'grazie'],         // Ritorno da Stripe dopo un pagamento riuscito.

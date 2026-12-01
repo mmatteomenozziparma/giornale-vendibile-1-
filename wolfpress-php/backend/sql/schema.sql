@@ -58,7 +58,7 @@ CREATE TABLE generalita (
 CREATE TABLE identita_social (
   id             BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   generalita_id  BIGINT UNSIGNED NOT NULL,
-  fornitore      ENUM('google','microsoft','apple','facebook') NOT NULL,
+  fornitore      VARCHAR(20) NOT NULL,
   soggetto       VARCHAR(255) NOT NULL,
   creato_il      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
@@ -306,6 +306,21 @@ CREATE TABLE articoli_giornali (
   KEY ix_articoli_giornali_pubblici (giornale_id, stato, pubblicato_il),
   CONSTRAINT fk_articoli_giornali_giornale    FOREIGN KEY (giornale_id)    REFERENCES giornali (id),
   CONSTRAINT fk_articoli_giornali_giornalista FOREIGN KEY (giornalista_id) REFERENCES giornalisti (id) ON DELETE SET NULL
+) ENGINE=InnoDB;
+
+-- Commenti dei lettori agli articoli: si commenta solo dopo l'accesso.
+CREATE TABLE commenti_articoli (
+  id             BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  articolo_id    BIGINT UNSIGNED NOT NULL,
+  generalita_id  BIGINT UNSIGNED NOT NULL,
+  testo          TEXT NOT NULL,
+  -- nascosto = tolto dalla pagina da chi modera (editore della testata o tecnico)
+  stato          ENUM('visibile','nascosto') NOT NULL DEFAULT 'visibile',
+  creato_il      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY ix_commenti_articolo (articolo_id, stato, id),
+  CONSTRAINT fk_commenti_articolo   FOREIGN KEY (articolo_id)   REFERENCES articoli_giornali (id) ON DELETE CASCADE,
+  CONSTRAINT fk_commenti_generalita FOREIGN KEY (generalita_id) REFERENCES generalita (id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
 CREATE TABLE articoli_politici (

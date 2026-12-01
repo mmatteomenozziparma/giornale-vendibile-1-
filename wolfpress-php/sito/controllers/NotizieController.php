@@ -75,11 +75,72 @@ final class NotizieController extends SitoController
             'articolo' => $articolo,
             'testata' => Testata::trova($articolo['testata']),
             'altri' => array_slice($altri, 0, 3),
+            'commenti' => Commento::perArticolo($articolo['id']),
+            'social' => Auth::utente() === null ? Social::attivi() : [],
+            'modera' => $this->modera($articolo['testata']),
             'piuLetti' => Articolo::piuLetti(5),
             'ultime' => array_slice(array_values(array_filter(Articolo::pubblicati(), static fn (array $a): bool => $a['id'] !== $articolo['id'])), 0, 4),
             // Indirizzo completo della pagina, per i pulsanti di condivisione.
             'indirizzoPubblico' => (Config::get('SITO_URL') !== '' ? rtrim(Config::get('SITO_URL'), '/') : 'http://' . ($_SERVER['HTTP_HOST'] ?? 'localhost') . APP_BASE)
                 . '/articolo.php?slug=' . rawurlencode($articolo['slug']),
         ]);
+    }
+
+    // ------------------------------------------------------------
+    // Commenti: si scrive solo dopo l'accesso
+    // ------------------------------------------------------------
+
+    /** Chi può nascondere i commenti di una testata: i tecnici e l'editore di quella testata. */
+    private function modera(string $testata): bool
+    {
+        $utente = Auth::utente();
+        return $utente !== null && ($utente['ruolo'] === 'tecnico' || ($utente['ruolo'] === 'editore' && isset($utente['testate'][$testata])));
+    }
+
+    public function commenta(): void
+    {
+        $this->soloPost();
+        $articolo = Articolo::pubblicatoPerSlug($this->campo('slug', 240));
+        if ($articolo === null) {
+            $this->pagina404('L\'articolo non esiste oppure non è più pubblicato.');
+            return;
+        }
+        if (Auth::utente() === null) {
+            $this->avviso('Per commentare devi prima accedere.', 'errore');
+            $this->vai('account/accedi', ['torna' => $articolo['slug']]);
+        }
+        $errore = Commento::crea($articolo['id'], Auth::id(), (string) ($_POST['testo'] ?? ''));
+        $this->avviso($errore !== '' ? $errore : 'Commento pubblicato.', $errore !== '' ? 'errore' : 'ok');
+        $this->vai('notizie/articolo', ['slug' => $articolo['slug']], 'commenti');
+    }
+
+    public function eliminaCommento(): void
+    {
+        $this->togliCommento(false);
+    }
+
+    public function nascondiCommento(): void
+    {
+        $this->togliCommento(true);
+    }
+
+    private function togliCommento(bool $moderazione): void
+    {
+        $this->soloPost();
+        $commento = Commento::trova($this->campo('id', 20));
+        if ($commento === null) {
+            $this->pagina404('Il commento non esiste più.');
+            return;
+        }
+        if ($moderazione && $this->modera($commento['testata'])) {
+            Commento::nascondi((string) $commento['id']);
+            $this->avviso('Commento nascosto.');
+        } elseif (!$moderazione && Auth::id() !== 0 && Auth::id() === (int) $commento['generalita_id']) {
+            Commento::elimina((string) $commento['id']);
+            $this->avviso('Commento eliminato.');
+        } else {
+            $this->avviso('Non puoi togliere questo commento.', 'errore');
+        }
+        $this->vai('notizie/articolo', ['slug' => $commento['slug']], 'commenti');
     }
 }

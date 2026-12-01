@@ -41,7 +41,8 @@ Servono le estensioni PHP `pdo_mysql`, `sodium`, `curl`, `mbstring`.
 | `clienti_atlante`, `referenti_clienti_atlante`, `siti_atlante`, `funzionalita_siti_atlante`, `offerte_atlante`, `campi_clienti_atlante` | **Atlante Civico**: clienti, mandati dei referenti, siti, funzioni facoltative, offerte, campi |
 | `modelli_documentali_master`, `versioni_modelli_master`, `fascicoli_atlante`, `documenti_atlante`, `firme_documenti_atlante`, `verifiche_atlante`, `audit_atlante` | **Atlante Civico**: modelli MASTER, fascicoli, documenti, prove di firma, verifiche, registro delle operazioni |
 | `registro_privacy` | registro di esportazioni, cancellazioni, pulizie automatiche, backup e ripristini |
-| `identita_social` | account esterni (Google, Microsoft, Apple, Facebook) collegati a un lettore |
+| `identita_social` | account esterni (Google, Microsoft, Apple, Facebook, GitHub, X, LinkedIn, WordPress.com, Disqus) collegati a un lettore |
+| `commenti_articoli` | commenti dei lettori agli articoli |
 | `token_email`, `tentativi` | token monouso delle email e limite ai tentativi |
 
 ## Sicurezza
@@ -53,7 +54,7 @@ Servono le estensioni PHP `pdo_mysql`, `sodium`, `curl`, `mbstring`.
 - **Richieste**: token CSRF obbligatorio su ogni POST, CORS limitato a `CORS_ORIGINI`, solo prepared statement, validazione di ogni campo, errori interni mai mostrati al client.
 - **Stripe**: si usa Stripe Checkout, quindi i dati della carta non toccano mai questo server. L'importo è validato dal server e un pagamento diventa «pagato» solo con il webhook firmato di Stripe (firma, importo e sessione verificati; eventi ripetuti ignorati).
 
-## Accesso con Google, Microsoft, Apple, Facebook
+## Accesso con un account esterno (Google, Microsoft, Apple, Facebook, GitHub, X, LinkedIn, WordPress.com, Disqus)
 
 Riguarda solo i **lettori** del sito (classe `Social`, pagina `sito/social.php`). Editori, giornalisti,
 politici e tecnici continuano a entrare con email e password.
@@ -66,13 +67,19 @@ esattamente `SITO_URL/social.php` (in https) e si copiano le chiavi nel `.env`. 
 | Google | console.cloud.google.com → API e servizi → Credenziali → ID client OAuth (applicazione web) | `SOCIAL_GOOGLE_ID`, `SOCIAL_GOOGLE_SEGRETO` |
 | Microsoft | entra.microsoft.com → Registrazioni app (account personali e di qualsiasi organizzazione) | `SOCIAL_MICROSOFT_ID`, `SOCIAL_MICROSOFT_SEGRETO` |
 | Facebook | developers.facebook.com → app → Facebook Login | `SOCIAL_FACEBOOK_ID`, `SOCIAL_FACEBOOK_SEGRETO` |
+| GitHub | github.com/settings/developers → OAuth Apps | `SOCIAL_GITHUB_ID`, `SOCIAL_GITHUB_SEGRETO` |
+| X | developer.x.com → app → User authentication settings (OAuth 2.0, «Web App») | `SOCIAL_X_ID`, `SOCIAL_X_SEGRETO` |
+| LinkedIn | linkedin.com/developers → app → prodotto «Sign In with LinkedIn using OpenID Connect» | `SOCIAL_LINKEDIN_ID`, `SOCIAL_LINKEDIN_SEGRETO` |
+| WordPress.com | developer.wordpress.com/apps | `SOCIAL_WORDPRESS_ID`, `SOCIAL_WORDPRESS_SEGRETO` |
+| Disqus | disqus.com/api/applications («API Key» e «API Secret») | `SOCIAL_DISQUS_ID`, `SOCIAL_DISQUS_SEGRETO` |
 | Apple | developer.apple.com → Services ID + chiave «Sign in with Apple» (serve l'iscrizione a pagamento) | `SOCIAL_APPLE_ID`, `SOCIAL_APPLE_TEAM`, `SOCIAL_APPLE_CHIAVE_ID`, `SOCIAL_APPLE_CHIAVE_FILE` (percorso del file `.p8`, fuori dal web) |
 
 **Regole applicate**
 
 - Dal fornitore si ricevono solo identificativo, nome ed email. Nel database resta l'identificativo (tabella `identita_social`), mai un token.
 - La richiesta parte con un codice `state` monouso legato alla sessione, più `nonce` e PKCE dove previsti; del token si controllano emittente, destinatario, scadenza e nonce.
-- Un account già esistente viene aperto **solo se il fornitore garantisce che l'email è verificata** (Google, Apple, account Microsoft personali). Facebook e gli account Microsoft di lavoro o scuola non lo garantiscono: se l'email è già registrata l'accesso viene rifiutato, se è nuova l'account nasce «da verificare» e parte la solita email di conferma.
+- Un account già esistente viene aperto **solo se il fornitore garantisce che l'email è verificata** (Google, Apple, account Microsoft personali, GitHub, LinkedIn, WordPress.com). Facebook, Disqus e gli account Microsoft di lavoro o scuola non lo garantiscono: se l'email è già registrata l'accesso viene rifiutato, se è nuova l'account nasce «da verificare» e parte la solita email di conferma.
+- **X non comunica l'email**: dopo l'accesso il lettore la scrive in `sito/social-email.php` e la conferma dal link ricevuto.
 - Se l'email era stata registrata ma mai confermata, al primo accesso verificato la vecchia password viene azzerata.
 - Chi non ha una password può sceglierla da «Password dimenticata»; per cancellare l'account conferma scrivendo `ELIMINA`.
 - L'unico metodo di accesso non si può scollegare.
@@ -80,7 +87,7 @@ esattamente `SITO_URL/social.php` (in https) e si copiano le chiavi nel `.env`. 
 **Che cosa è stato collaudato**: tutto il percorso con un finto fornitore (`tests/finto-social.php`, attivato da
 `SOCIAL_BASE_PROVA`, ignorato in produzione). **Non** è stato collaudato con i fornitori veri, perché servono le
 chiavi: al primo avvio va provato ogni pulsante. Apple in particolare risponde in modo diverso dagli altri (POST
-verso il sito e segreto firmato con la chiave `.p8`) ed è il punto più probabile di aggiustamenti.
+verso il sito e segreto firmato con la chiave `.p8`) ed è il punto più probabile di aggiustamenti. Gli indirizzi di GitHub, X, LinkedIn, WordPress.com e Disqus vengono dalla loro documentazione pubblica; se un fornitore li cambia si correggono nell'elenco `FORNITORI` in cima a `src/Social.php`.
 
 Database già esistente: eseguire una volta `backend/sql/aggiornamento-social-copertine-2026-12.sql`.
 

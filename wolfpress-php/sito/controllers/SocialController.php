@@ -1,6 +1,6 @@
 <?php
 /**
- * Accesso e registrazione dei lettori con Google, Microsoft, Apple o Facebook.
+ * Accesso e registrazione dei lettori con un account esterno (Google, Microsoft, Apple, Facebook, GitHub, X, LinkedIn, WordPress.com, Disqus).
  * La logica (e i controlli di sicurezza) sono nel backend, classe Social.
  */
 declare(strict_types=1);
@@ -12,6 +12,7 @@ final class SocialController extends SitoController
     /** social.php?azione=avvia&fornitore=google: manda il browser dal fornitore scelto. */
     public function avvia(): void
     {
+        $this->ricordaRitorno();
         try {
             $indirizzo = Social::avvia($this->parametro('fornitore', 20));
         } catch (ErroreApi $errore) {
@@ -39,6 +40,7 @@ final class SocialController extends SitoController
             $this->avviso('Accesso annullato: non è stato collegato nessun account.', 'errore');
             $this->vai('account/accedi');
         }
+        $torna = $this->leggiRitorno();
         try {
             $esito = Social::ritorno($this->parametro('state', 100), $this->parametro('code', 2000), Account::corrente());
         } catch (ErroreApi $errore) {
@@ -46,11 +48,37 @@ final class SocialController extends SitoController
             $this->vai(Auth::utente() !== null ? 'account' : 'account/accedi');
         }
         Auth::aggiorna();
+        if ($esito['esito'] === 'serve_email') {
+            $this->vai('social/email');
+        }
         $this->avviso(match ($esito['esito']) {
             'collegato' => 'Ora puoi accedere anche con ' . $esito['fornitore'] . '.',
             'da_verificare' => 'Ci siamo quasi: ti abbiamo inviato un\'email per confermare l\'indirizzo. L\'account si attiva dal link che contiene.',
             default => 'Accesso effettuato con ' . $esito['fornitore'] . '.',
         });
+        $this->vaiDopoAccesso($esito['esito'] === 'entrato' ? $torna : '');
+    }
+
+    /** social-email.php: il fornitore non ha comunicato l'email, la si chiede qui. */
+    public function email(): void
+    {
+        $fornitore = Social::inAttesaDiEmail();
+        if ($fornitore === '') {
+            $this->vai('account/accedi');
+        }
+        $this->vista('social-email', ['titolo' => 'Completa la registrazione · ' . config('nome'), 'fornitore' => $fornitore]);
+    }
+
+    public function completa(): void
+    {
+        $this->soloPost();
+        try {
+            Social::completa($this->campo('email', 254), $this->campo('privacy', 1) === '1');
+        } catch (ErroreApi $errore) {
+            $this->avviso($errore->getMessage(), 'errore');
+            $this->vai(Social::inAttesaDiEmail() !== '' ? 'social/email' : 'account/accedi');
+        }
+        $this->avviso('Ci siamo quasi: ti abbiamo inviato un\'email per confermare l\'indirizzo. L\'account si attiva dal link che contiene.');
         $this->vai('account');
     }
 

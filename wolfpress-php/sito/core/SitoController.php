@@ -63,6 +63,34 @@ abstract class SitoController extends Controller
         }
     }
 
+    /**
+     * «Torna all'articolo dopo l'accesso»: ricorda lo slug passato con ?torna= (solo se è un articolo pubblicato).
+     */
+    protected function ricordaRitorno(): void
+    {
+        $slug = $this->parametro('torna', 240);
+        if ($slug !== '' && session_status() === PHP_SESSION_ACTIVE && Articolo::pubblicatoPerSlug($slug) !== null) {
+            $_SESSION['torna'] = $slug;
+        }
+    }
+
+    /** Slug dell'articolo a cui tornare, letto e dimenticato. Va letto PRIMA dell'accesso, che azzera la sessione. */
+    protected function leggiRitorno(): string
+    {
+        $slug = (string) ($_SESSION['torna'] ?? '');
+        unset($_SESSION['torna']);
+        return $slug;
+    }
+
+    /** Dopo l'accesso: all'articolo da commentare, se c'era, altrimenti alla pagina dell'account. */
+    protected function vaiDopoAccesso(string $slug): void
+    {
+        if ($slug !== '' && Auth::utente() !== null && Articolo::pubblicatoPerSlug($slug) !== null) {
+            $this->vai('notizie/articolo', ['slug' => $slug], 'commenti');
+        }
+        $this->vai('account');
+    }
+
     protected function avviso(string $testo, string $tipo = 'ok'): void
     {
         Auth::avviso($testo, $tipo);

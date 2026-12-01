@@ -39,6 +39,7 @@ $condividi = [
                     <span><i class="bi bi-calendar3" aria-hidden="true"></i> <time datetime="<?= e($articolo['data']) ?>"><?= e(data_it($articolo['data'])) ?></time></span>
                     <span><i class="bi bi-clock" aria-hidden="true"></i> <?= (int) $articolo['minuti'] ?> min di lettura</span>
                     <span><i class="bi bi-eye" aria-hidden="true"></i> <?= e(numero((int) $articolo['letture'])) ?> letture</span>
+                    <a href="#commenti"><i class="bi bi-chat-dots" aria-hidden="true"></i> <?= count($commenti) ?> <?= count($commenti) === 1 ? 'commento' : 'commenti' ?></a>
                 </span>
             </div>
         </header>
@@ -79,6 +80,8 @@ $condividi = [
                 <a class="btn btn-wp" href="<?= e(url('sostieni', ['testata' => $articolo['testata']])) ?>"><i class="bi bi-heart" aria-hidden="true"></i> Segui o sostieni</a>
             </div>
         </footer>
+
+        <?php View::parziale('commenti', ['articolo' => $articolo, 'commenti' => $commenti, 'utente' => $utente, 'social' => $social, 'modera' => $modera]); ?>
 
         <?php if ($altri): ?>
             <section aria-labelledby="titolo-altri">

@@ -87,6 +87,7 @@ final class Privacy
                 unset($t['id'], $t['aperto_da']);
                 return $t;
             }, Database::righe('SELECT id, aperto_da, codice, oggetto, descrizione, priorita, stato, creato_il, chiuso_il FROM ticket WHERE aperto_da = ? ORDER BY id', [$gid])),
+            'commenti' => Database::righe('SELECT a.titolo AS articolo, c.testo, c.stato, c.creato_il FROM commenti_articoli c JOIN articoli_giornali a ON a.id = c.articolo_id WHERE c.generalita_id = ? ORDER BY c.id', [$gid]),
             'eventi_creati' => Database::righe('SELECT titolo, descrizione, luogo, inizio, fine, pubblico, stato, creato_il FROM eventi WHERE creato_da = ? ORDER BY inizio', [$gid]),
             'messaggi_chat_redazione' => Database::righe('SELECT canale, testo, creato_il FROM messaggi_redazione WHERE autore_id = ? ORDER BY id', [$gid]),
             'mandati_atlante_civico' => Database::righe(
@@ -236,6 +237,7 @@ final class Privacy
             Database::esegui('UPDATE clienti_atlante SET rappresentante_id = NULL WHERE rappresentante_id = ?', [$generalitaId]);
             Database::esegui('DELETE FROM token_email WHERE generalita_id = ?', [$generalitaId]);
             Database::esegui('DELETE FROM identita_social WHERE generalita_id = ?', [$generalitaId]);
+            Database::esegui('DELETE FROM commenti_articoli WHERE generalita_id = ?', [$generalitaId]);
 
             // Prima si svuota la riga (così, comunque vada, non restano dati personali)...
             Database::esegui(

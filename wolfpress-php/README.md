@@ -214,7 +214,13 @@ funziona comunque, con i normali caricamenti di pagina.
   Viene ridotta a 1600 pixel e salvata in `storage/copertine/` senza i dati nascosti della fotocamera; la serve
   `sito/copertina.php`. Un articolo senza immagine ha una copertina disegnata con colore e icona della sezione.
 
-**Accesso con Google, Microsoft, Apple, Facebook** (solo lettori del sito): i pulsanti «Continua con...»
+**Commenti agli articoli** (`sito/parti/commenti.php`, tabella `commenti_articoli`): per commentare bisogna
+accedere. Chi non è collegato vede «Accedi per commentare» con i pulsanti dei fornitori configurati e, dopo
+l'accesso, torna all'articolo. Solo testo, da 2 a 2.000 caratteri, al massimo 8 commenti in 10 minuti. L'autore
+può eliminare il proprio commento; l'editore della testata e i tecnici possono nasconderlo. Non ci sono ancora
+risposte a un commento, «mi piace», segnalazioni o avvisi per email.
+
+**Accesso con Google, Microsoft, Apple, Facebook, GitHub, X, LinkedIn, WordPress.com, Disqus** (solo lettori del sito): i pulsanti «Continua con...»
 compaiono in `sito/login.php` e `sito/registrazione.php` per i fornitori le cui chiavi sono nel `.env`
 (voci `SOCIAL_...`, vedi `backend/php/README.md`). Chi entra così per la prima volta ottiene un account di
 lettore senza password; dalla pagina dell'account si collegano o scollegano altri metodi.
@@ -261,9 +267,9 @@ pagine di lettura del sito.
 ## Prova automatica
 
 `php tests/prova.php` (istruzioni in cima al file, su un database **di prova**) avvia il server e una
-finta API Stripe ed esegue 286 controlli su portale e sito: accessi, permessi per ruolo, articoli, ticket,
+finta API Stripe ed esegue 309 controlli su portale e sito: accessi, permessi per ruolo, articoli, ticket,
 approvazioni, eventi e inviti, partiti, più testate, lettori, donazione, abbonamento, webhook, Atlante Civico,
-menu per contesto, esportazione dei dati, cancellazione degli account, accesso con account esterni (finto fornitore), immagini di copertina, scadenze automatiche, invio SMTP
+menu per contesto, esportazione dei dati, cancellazione degli account, accesso con account esterni (finto fornitore), commenti, immagini di copertina, scadenze automatiche, invio SMTP
 (con un finto server) e backup con ripristino. Va rilanciata ogni volta da un database appena ricreato.
 
 ## Licenze di terze parti

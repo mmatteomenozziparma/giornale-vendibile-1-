@@ -390,6 +390,10 @@ a.wp-badge:hover { background: var(--wp-forest); color: #fff; }
 .wp-social-google .bi { color: #d93025; }
 .wp-social-microsoft .bi { color: #0067b8; }
 .wp-social-facebook .bi { color: #1877f2; }
+.wp-social-github .bi { color: #24292f; }
+.wp-social-linkedin .bi { color: #0a66c2; }
+.wp-social-wordpress .bi { color: #3858e9; }
+.wp-social-disqus .bi { color: #2e9fff; }
 .wp-social-apple { border-color: #000; background: #000; color: #fff; }
 .wp-social-apple:hover { background: #222; color: #fff; }
 .wp-oppure { display: flex; align-items: center; gap: 0.8rem; margin: 1rem 0; font-size: 0.74rem; font-weight: 700; color: var(--wp-muted); text-transform: uppercase; letter-spacing: 0.06em; }
@@ -472,6 +476,23 @@ a.wp-badge:hover { background: var(--wp-forest); color: #fff; }
 .wp-autore small { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--wp-muted); }
 .wp-autore strong { display: block; font-size: 1.1rem; }
 .wp-autore p { margin: 0; font-size: 0.84rem; color: var(--wp-muted); }
+
+/* --- Commenti ------------------------------------------------------------------------------ */
+.wp-commenti { scroll-margin-top: 6rem; }
+.wp-conta { display: inline-block; min-width: 1.8rem; padding: 0.05rem 0.5rem; border-radius: 999px; background: var(--wp-soft); font-size: 0.9rem; text-align: center; vertical-align: middle; }
+.wp-commento-modulo,
+.wp-commento { display: grid; grid-template-columns: 2.6rem minmax(0, 1fr); gap: 0.9rem; }
+.wp-commento-accesso { padding: 1.2rem 1.3rem; border: 1px dashed #b8c0cc; border-radius: var(--wp-raggio); background: var(--wp-soft); }
+.wp-sito .wp-commento-accesso h3 { margin: 0 0 0.3rem; font-size: 1.15rem; }
+.wp-commento-accesso p { font-size: 0.9rem; color: var(--wp-muted); }
+.wp-commenti-elenco { margin: 1.4rem 0 0; padding: 0; list-style: none; }
+.wp-commento { padding: 1rem 0; border-top: 1px solid var(--wp-line); scroll-margin-top: 6rem; }
+.wp-commento-testa { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.6rem; margin: 0 0 0.3rem; }
+.wp-commento-testa small { font-size: 0.74rem; color: var(--wp-muted); }
+.wp-commento p { margin-bottom: 0.5rem; font-size: 0.95rem; overflow-wrap: anywhere; }
+.wp-commento-azione { padding: 0; border: 0; background: none; color: var(--wp-muted); font-size: 0.76rem; font-weight: 700; text-decoration: underline; }
+.wp-commento-azione:hover { color: var(--wp-rosso); }
+.wp-firma .wp-meta a { color: inherit; font-weight: 700; }
 
 /* --- Testate --------------------------------------------------------------------------------- */
 .wp-testata-link { display: block; color: inherit; text-decoration: none; transition: border-color 0.15s; }

@@ -15,6 +15,7 @@ final class AccountController extends SitoController
         if (Auth::utente() !== null) {
             $this->vai('account');
         }
+        $this->ricordaRitorno();
         $this->vista('login', ['titolo' => 'Accedi · ' . config('nome'), 'social' => Social::attivi()]);
     }
 
@@ -61,11 +62,15 @@ final class AccountController extends SitoController
     public function entra(): void
     {
         $this->soloPost();
+        $torna = $this->leggiRitorno();
         $errore = Accesso::entra();
         if ($errore !== '') {
             $this->avviso($errore, 'errore');
+            if ($torna !== '') {
+                $_SESSION['torna'] = $torna;      // sbagliando la password non si perde la strada del ritorno
+            }
         }
-        $this->vai('account');
+        $this->vaiDopoAccesso($torna);
     }
 
     public function registrati(): void

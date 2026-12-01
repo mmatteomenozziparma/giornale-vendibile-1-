@@ -1,7 +1,8 @@
 <?php
 /**
  * Accesso e registrazione dei lettori con un account esterno:
- * Google, Microsoft, Apple (OpenID Connect) e Facebook (OAuth 2).
+ * Google, Microsoft, Apple (OpenID Connect) e Facebook, GitHub, X, LinkedIn,
+ * WordPress.com, Disqus (OAuth 2: i dati si leggono con il token di accesso).
  *
  * Come funziona, in breve:
  *  1. avvia() manda il browser dal fornitore con un codice «state» casuale, legato alla sessione;
@@ -12,7 +13,8 @@
  *  - «state» monouso e a scadenza (contro le richieste falsificate), «nonce» nel token, PKCE dove previsto;
  *  - del token si controllano emittente, destinatario, scadenza e nonce. Il token arriva direttamente
  *    dal fornitore su una connessione TLS verificata, quindi non passa mai dal browser;
- *  - un account già esistente viene collegato SOLO se il fornitore garantisce che l'email è verificata;
+ *  - un account già esistente viene collegato SOLO se il fornitore garantisce che l'email è verificata
+ *    (Google, Apple, Microsoft personali, GitHub, LinkedIn, WordPress.com);
  *    altrimenti chiunque potrebbe entrare nell'account di un altro dichiarando la sua email;
  *  - si entra così solo come lettori: editori, giornalisti, politici e tecnici usano email e password.
  *
@@ -60,6 +62,48 @@ final class Social
             'ambiti' => 'email public_profile',
             'pkce' => false,
         ],
+        'github' => [
+            'nome' => 'GitHub',
+            'autorizza' => 'https://github.com/login/oauth/authorize',
+            'token' => 'https://github.com/login/oauth/access_token',
+            'profilo' => 'https://api.github.com/user',
+            'email' => 'https://api.github.com/user/emails',
+            'ambiti' => 'read:user user:email',
+            'pkce' => false,
+        ],
+        'x' => [
+            'nome' => 'X',
+            'autorizza' => 'https://x.com/i/oauth2/authorize',
+            'token' => 'https://api.x.com/2/oauth2/token',
+            'profilo' => 'https://api.x.com/2/users/me',
+            'ambiti' => 'users.read tweet.read',
+            'pkce' => true,
+            'basic' => true,            // X vuole le chiavi nell'intestazione Authorization, non nel corpo
+        ],
+        'linkedin' => [
+            'nome' => 'LinkedIn',
+            'autorizza' => 'https://www.linkedin.com/oauth/v2/authorization',
+            'token' => 'https://www.linkedin.com/oauth/v2/accessToken',
+            'profilo' => 'https://api.linkedin.com/v2/userinfo',
+            'ambiti' => 'openid profile email',
+            'pkce' => false,
+        ],
+        'wordpress' => [
+            'nome' => 'WordPress.com',
+            'autorizza' => 'https://public-api.wordpress.com/oauth2/authorize',
+            'token' => 'https://public-api.wordpress.com/oauth2/token',
+            'profilo' => 'https://public-api.wordpress.com/rest/v1.1/me',
+            'ambiti' => 'auth',
+            'pkce' => false,
+        ],
+        'disqus' => [
+            'nome' => 'Disqus',
+            'autorizza' => 'https://disqus.com/api/oauth/2.0/authorize/',
+            'token' => 'https://disqus.com/api/oauth/2.0/access_token/',
+            'profilo' => 'https://disqus.com/api/3.0/users/details.json',
+            'ambiti' => 'read,email',
+            'pkce' => false,
+        ],
     ];
 
     // ------------------------------------------------------------
@@ -88,6 +132,9 @@ final class Social
             $f['token'] = "$prova/$slug/token";
             if (isset($f['profilo'])) {
                 $f['profilo'] = "$prova/$slug/profilo";
+                if (isset($f['email'])) {
+                    $f['email'] = "$prova/$slug/email";
+                }
             } else {
                 $f['emittente'] = "$prova/$slug";
             }
@@ -186,33 +233,113 @@ final class Social
             Mailer::verifica($persona['email'], $esito['account']['nome'], $esito['token'], 'user');
         } elseif ($esito['esito'] === 'entrato') {
             Account::apriSessione($esito['account']);
+        } elseif ($esito['esito'] === 'serve_email') {
+            // Il fornitore (per esempio X) non comunica l'email: la si chiede in una pagina a parte.
+            $_SESSION['social_attesa'] = ['fornitore' => $attesa['fornitore'], 'scade' => time() + 900] + $persona;
         }
         return ['esito' => $esito['esito'], 'fornitore' => $nome];
+    }
+
+    /** Fornitore in attesa dell'email (dopo un esito "serve_email"), oppure '' se non c'è o è scaduto. */
+    public static function inAttesaDiEmail(): string
+    {
+        $attesa = $_SESSION['social_attesa'] ?? null;
+        return is_array($attesa) && $attesa['scade'] >= time() ? self::nome($attesa['fornitore']) : '';
+    }
+
+    /**
+     * Completa la registrazione di chi è arrivato da un fornitore che non comunica l'email:
+     * l'indirizzo scritto dalla persona va confermato con il solito link, come in ogni registrazione.
+     */
+    public static function completa(string $email, bool $privacy): void
+    {
+        $attesa = $_SESSION['social_attesa'] ?? null;
+        if (!is_array($attesa) || $attesa['scade'] < time()) {
+            unset($_SESSION['social_attesa']);
+            throw new ErroreApi('La richiesta è scaduta: ripeti l\'accesso.', 400);
+        }
+        Account::limita('registrazione', 10, 60);
+        Account::segna('registrazione');
+        $email = Cifratura::normalizzaEmail($email);
+        if (strlen($email) > 254 || filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+            throw new ErroreApi('Indirizzo email non valido.', 422);
+        }
+        if (!$privacy) {
+            throw new ErroreApi('Per registrarsi occorre accettare l\'informativa sulla privacy.', 422);
+        }
+        $nome = self::nome($attesa['fornitore']);
+        $persona = ['email' => $email, 'verificata' => false] + $attesa;
+        try {
+            $esito = Database::transazione(static function () use ($attesa, $persona, $nome): array {
+                if (Database::valore('SELECT 1 FROM generalita WHERE email_hash = ?', [Cifratura::indiceEmail($persona['email'])]) !== null) {
+                    throw new ErroreApi("Esiste già un account con questa email: accedi con la password, poi collega $nome dalla pagina del tuo account.", 409);
+                }
+                return self::creaLettore($attesa['fornitore'], $persona);
+            });
+        } catch (PDOException $e) {
+            if (Database::doppione($e)) {
+                throw new ErroreApi('Accesso non completato: ripeti l\'accesso.', 409);
+            }
+            throw $e;
+        }
+        unset($_SESSION['social_attesa']);
+        Mailer::verifica($email, $esito['account']['nome'], $esito['token'], 'user');
     }
 
     /** Scambia il codice con i dati della persona: ['soggetto', 'email', 'verificata', 'nome', 'cognome']. */
     private static function persona(string $slug, array $f, string $codice, array $attesa): array
     {
+        $segreto = $slug === 'apple' ? self::segretoApple($f['id']) : Config::get('SOCIAL_' . strtoupper($slug) . '_SEGRETO');
         $richiesta = [
             'grant_type' => 'authorization_code',
             'code' => $codice,
             'redirect_uri' => self::indirizzoRitorno(),
             'client_id' => $f['id'],
-            'client_secret' => $slug === 'apple' ? self::segretoApple($f['id']) : Config::get('SOCIAL_' . strtoupper($slug) . '_SEGRETO'),
         ];
         if ($f['pkce']) {
             $richiesta['code_verifier'] = $attesa['verificatore'];
         }
-        $token = self::chiama($f['token'], $richiesta);
+        if ($f['basic'] ?? false) {
+            $token = self::chiama($f['token'], $richiesta, '', 'Basic ' . base64_encode(rawurlencode($f['id']) . ':' . rawurlencode($segreto)));
+        } else {
+            $token = self::chiama($f['token'], $richiesta + ['client_secret' => $segreto]);
+        }
 
         if (isset($f['profilo'])) {
-            // Facebook: i dati si leggono con il token di accesso. Non dichiara se l'email è verificata.
+            // I dati si leggono con il token di accesso; ogni fornitore li chiama a modo suo.
             $accesso = $token['access_token'] ?? '';
             if (!is_string($accesso) || $accesso === '') {
                 throw new ErroreApi('Accesso non completato: riprova.', 502);
             }
-            $p = self::chiama($f['profilo'] . '?' . http_build_query(['fields' => 'id,first_name,last_name,email']), null, $accesso);
-            return self::pulisci((string) ($p['id'] ?? ''), (string) ($p['email'] ?? ''), false, (string) ($p['first_name'] ?? ''), (string) ($p['last_name'] ?? ''));
+            $testo = static fn ($valore): string => is_scalar($valore) ? (string) $valore : '';
+            switch ($slug) {
+                case 'facebook':        // non dichiara se l'email è verificata
+                    $p = self::chiama($f['profilo'] . '?' . http_build_query(['fields' => 'id,first_name,last_name,email']), null, $accesso);
+                    return self::pulisci($testo($p['id'] ?? ''), $testo($p['email'] ?? ''), false, $testo($p['first_name'] ?? ''), $testo($p['last_name'] ?? ''));
+                case 'github':          // l'email principale, con il suo stato, sta in un elenco a parte
+                    $p = self::chiama($f['profilo'], null, $accesso);
+                    $email = '';
+                    $verificata = false;
+                    foreach (self::chiama($f['email'], null, $accesso) as $e) {
+                        if (is_array($e) && ($e['primary'] ?? false) === true) {
+                            $email = $testo($e['email'] ?? '');
+                            $verificata = ($e['verified'] ?? false) === true;
+                        }
+                    }
+                    return self::pulisci($testo($p['id'] ?? ''), $email, $verificata, '', '', $testo($p['name'] ?? '') ?: $testo($p['login'] ?? ''));
+                case 'x':               // non comunica l'email: verrà chiesta alla persona
+                    $p = self::chiama($f['profilo'], null, $accesso)['data'] ?? [];
+                    return self::pulisci($testo($p['id'] ?? ''), '', false, '', '', $testo($p['name'] ?? '') ?: $testo($p['username'] ?? ''));
+                case 'linkedin':
+                    $p = self::chiama($f['profilo'], null, $accesso);
+                    return self::pulisci($testo($p['sub'] ?? ''), $testo($p['email'] ?? ''), in_array($p['email_verified'] ?? false, [true, 'true'], true), $testo($p['given_name'] ?? ''), $testo($p['family_name'] ?? ''), $testo($p['name'] ?? ''));
+                case 'wordpress':
+                    $p = self::chiama($f['profilo'], null, $accesso);
+                    return self::pulisci($testo($p['ID'] ?? ''), $testo($p['email'] ?? ''), ($p['email_verified'] ?? false) === true, '', '', $testo($p['display_name'] ?? '') ?: $testo($p['username'] ?? ''));
+                default:                // disqus: non dichiara se l'email è verificata
+                    $p = self::chiama($f['profilo'] . '?' . http_build_query(['api_key' => $f['id'], 'access_token' => $accesso]), null)['response'] ?? [];
+                    return self::pulisci($testo($p['id'] ?? ''), $testo($p['email'] ?? ''), false, '', '', $testo($p['name'] ?? '') ?: $testo($p['username'] ?? ''));
+            }
         }
 
         $parti = explode('.', is_string($token['id_token'] ?? null) ? $token['id_token'] : '');
@@ -284,7 +411,7 @@ final class Social
         }
 
         if ($persona['email'] === '') {
-            throw new ErroreApi("$nomeFornitore non ci ha comunicato il tuo indirizzo email: consenti l'accesso all'email oppure registrati con email e password.", 422);
+            return ['esito' => 'serve_email'];
         }
         $account = Database::riga("SELECT * FROM generalita WHERE email_hash = ? FOR UPDATE", [Cifratura::indiceEmail($persona['email'])]);
 
@@ -307,7 +434,12 @@ final class Social
             return ['esito' => 'entrato', 'account' => $account];
         }
 
-        // Nuovo lettore. Senza password: potrà sceglierne una da «Password dimenticata».
+        return self::creaLettore($slug, $persona);
+    }
+
+    /** Nuovo lettore, senza password: potrà sceglierne una da «Password dimenticata». Dentro una transazione. */
+    private static function creaLettore(string $slug, array $persona): array
+    {
         $id = Database::inserisci('generalita', [
             'tipo' => 'user',
             'nome' => $persona['nome'] !== '' ? $persona['nome'] : 'Lettore',
@@ -374,8 +506,9 @@ final class Social
     }
 
     /** Chiamata al fornitore con TLS verificato. $campi = null per una lettura (GET) con token di accesso. */
-    private static function chiama(string $indirizzo, ?array $campi, string $accesso = ''): array
+    private static function chiama(string $indirizzo, ?array $campi, string $accesso = '', string $autorizzazione = ''): array
     {
+        $autorizzazione = $autorizzazione !== '' ? $autorizzazione : ($accesso !== '' ? 'Bearer ' . $accesso : '');
         $curl = curl_init($indirizzo);
         $opzioni = [
             CURLOPT_RETURNTRANSFER => true,
@@ -383,7 +516,8 @@ final class Social
             CURLOPT_FOLLOWLOCATION => false,
             CURLOPT_SSL_VERIFYPEER => true,
             CURLOPT_SSL_VERIFYHOST => 2,
-            CURLOPT_HTTPHEADER => array_merge(['Accept: application/json'], $accesso !== '' ? ['Authorization: Bearer ' . $accesso] : []),
+            // GitHub rifiuta le richieste senza User-Agent.
+            CURLOPT_HTTPHEADER => array_merge(['Accept: application/json', 'User-Agent: accesso-lettori'], $autorizzazione !== '' ? ['Authorization: ' . $autorizzazione] : []),
         ];
         if ($campi !== null) {
             $opzioni[CURLOPT_POST] = true;
