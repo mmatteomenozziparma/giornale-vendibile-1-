@@ -15,7 +15,7 @@ final class EditoreController extends PortaleController
         $canale = $this->tra($this->parametro('canale'), $impostazioni['canali'], $impostazioni['canali'][0]);
 
         $this->vista('editore', [
-            'titolo' => 'Area editore · WolfPress',
+            'titolo' => 'Area editore · ' . config('nome'),
             'giornalisti' => Giornalista::tutti(),
             'attivi' => count(Giornalista::attivi()),
             'canali' => $impostazioni['canali'],
@@ -34,7 +34,7 @@ final class EditoreController extends PortaleController
             return;
         }
         $this->vista('redattore', [
-            'titolo' => $giornalista['nome'] . ' · WolfPress',
+            'titolo' => $giornalista['nome'] . ' · ' . config('nome'),
             'giornalista' => $giornalista,
             'modifica' => false,
             'portfolio' => Articolo::piuLetti(3, $giornalista['id']),
@@ -45,7 +45,7 @@ final class EditoreController extends PortaleController
     public function nuovo(): void
     {
         $this->vista('redattore', [
-            'titolo' => 'Nuovo account · WolfPress',
+            'titolo' => 'Nuovo account · ' . config('nome'),
             'giornalista' => ['id' => '', 'nome' => '', 'ruolo' => 'Giornalista', 'sezione' => '', 'stato' => 'Attivo', 'email' => '', 'bio' => ''],
             'modifica' => true,
         ]);
@@ -59,7 +59,7 @@ final class EditoreController extends PortaleController
             return;
         }
         $this->vista('redattore', [
-            'titolo' => 'Modifica ' . $giornalista['nome'] . ' · WolfPress',
+            'titolo' => 'Modifica ' . $giornalista['nome'] . ' · ' . config('nome'),
             'giornalista' => $giornalista,
             'modifica' => true,
         ]);

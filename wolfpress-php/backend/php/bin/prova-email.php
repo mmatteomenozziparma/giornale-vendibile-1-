@@ -26,7 +26,7 @@ $problemi = 0;
 
 echo "CONFIGURAZIONE\n";
 echo "  Modalità (MAIL_DRIVER):  $driver\n";
-echo "  Mittente:                " . Config::get('MAIL_NOME_MITTENTE', 'WolfPress') . " <$mittente>\n";
+echo "  Mittente:                " . Config::get('MAIL_NOME_MITTENTE', 'Il Torrente') . " <$mittente>\n";
 if ($driver === 'smtp') {
     echo '  Server:                  ' . Config::get('SMTP_HOST', '(mancante)') . ':' . Config::get('SMTP_PORTA', '587') . ' · sicurezza ' . Config::get('SMTP_SICUREZZA', 'tls') . "\n";
     echo '  Utente:                  ' . (Config::get('SMTP_UTENTE') !== '' ? Config::get('SMTP_UTENTE') : '(nessuno)') . ' · password ' . (Config::get('SMTP_PASSWORD') !== '' ? 'impostata' : 'NON impostata') . "\n";

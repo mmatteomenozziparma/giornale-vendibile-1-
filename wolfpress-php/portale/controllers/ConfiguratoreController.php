@@ -14,7 +14,7 @@ final class ConfiguratoreController extends PortaleController
 
     public function index(): void
     {
-        $this->vista('configuratore', ['titolo' => 'Configuratore · WolfPress', 'testataCorrente' => Testata::trova(Auth::testata())]);
+        $this->vista('configuratore', ['titolo' => 'Configuratore · ' . config('nome'), 'testataCorrente' => Testata::trova(Auth::testata())]);
     }
 
     public function salva(): void

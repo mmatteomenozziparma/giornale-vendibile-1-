@@ -16,7 +16,7 @@ final class AssistenzaController extends PortaleController
         $nuovo = $this->parametro('nuovo') === '1';
 
         $this->vista('assistenza', [
-            'titolo' => 'Assistenza editore · WolfPress',
+            'titolo' => 'Assistenza editore · ' . config('nome'),
             'ticket' => $ticket,
             'conteggio' => Ticket::conta($ticket),
             'scelto' => $nuovo ? null : $this->scelto($ticket),
@@ -48,7 +48,7 @@ final class AssistenzaController extends PortaleController
         $ticket = Ticket::perTestata(Auth::testata());
 
         $this->vista('assistenza-chat', [
-            'titolo' => 'Chat di assistenza · WolfPress',
+            'titolo' => 'Chat di assistenza · ' . config('nome'),
             'ticket' => $ticket,
             'scelto' => $this->scelto($ticket),
         ]);

@@ -15,7 +15,7 @@ final class ClienteController extends PortaleController
         $letture = Letture::settimana(Testata::dbId(Auth::testata()));
 
         $this->vista('cliente', [
-            'titolo' => 'Area cliente · WolfPress',
+            'titolo' => 'Area cliente · ' . config('nome'),
             'conteggio' => Articolo::contaPerStato(Auth::testata()),
             'articoli' => Articolo::perTestata(Auth::testata()),
             'letture' => $letture,

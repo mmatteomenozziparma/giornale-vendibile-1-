@@ -8,7 +8,7 @@ require __DIR__ . '/header.php';
 require __DIR__ . '/menu.php';
 ?>
 <section class="wp-intestazione">
-    <span class="wp-occhiello">WolfPress · portale</span>
+    <span class="wp-occhiello"><?= e(config('nome')) ?> · portale</span>
     <h1><?= $token === '' ? 'Password dimenticata' : 'Scegli la password' ?></h1>
     <p class="wp-intro"><?= $token === '' ? 'Scrivi la tua email: ti mandiamo un link valido un\'ora per scegliere una nuova password.' : 'La password deve avere almeno 10 caratteri.' ?></p>
 </section>

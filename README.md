@@ -1,6 +1,6 @@
-# WolfPress — giornale digitale vendibile (prototipo)
+# Il Torrente — giornale digitale vendibile (prototipo)
 
-**WolfPress** è il nome definitivo della piattaforma. Sostituisce il nome provvisorio «Il Punto». Questo repository contiene una **ricostruzione dimostrativa** dei requisiti delle conversazioni fino al **6 novembre 2026**, non una copia integrale dei sorgenti storici, che non erano recuperabili.
+**Il Torrente** è il nome del sito: racconta la politica di Parma e della sua provincia (il nome viene dal torrente Parma, che attraversa la città). Sostituisce i nomi precedenti «WolfPress» e «Il Punto»; cartelle, database e cookie conservano il vecchio nome tecnico `wolfpress`. Questo repository contiene una **ricostruzione dimostrativa** dei requisiti delle conversazioni fino al **6 novembre 2026**, non una copia integrale dei sorgenti storici, che non erano recuperabili.
 
 ## Cartelle
 - `frontend/`: HTML, CSS e JavaScript responsive, homepage, articoli, sezioni, ricerca, politica e anteprima pannelli.

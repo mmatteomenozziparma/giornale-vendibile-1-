@@ -1,15 +1,15 @@
 [
     {
-        "id": "wolfpress",
-        "nome": "WolfPress",
+        "id": "torrente",
+        "nome": "Il Torrente",
         "descrizione": "Il quotidiano digitale della piattaforma: attualità, territorio, lavoro e politica.",
-        "dominio": "wolfpress.example",
+        "dominio": "iltorrente.example",
         "nodo": "NODE-EU-01",
         "stato": "Operativo",
         "backup": "Completato · 05:40",
         "incidente": "",
-        "cliente": "Wolf Media",
-        "email": "redazione@wolfpress.example",
+        "cliente": "Edizioni del Torrente",
+        "email": "redazione@iltorrente.example",
         "piano": "Professionale",
         "referente": "o2",
         "social": {"instagram": "", "facebook": "", "linkedin": "", "youtube": ""}

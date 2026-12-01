@@ -23,7 +23,7 @@ final class NotizieController extends SitoController
         }
 
         $this->vista('notizie', [
-            'titolo' => $titolo . ' · WolfPress',
+            'titolo' => $titolo . ' · ' . config('nome'),
             'intestazione' => $titolo,
             'articoli' => Articolo::filtra($sezione, $testata),
             'sezioni' => Articolo::sezioni(),
@@ -49,7 +49,7 @@ final class NotizieController extends SitoController
         ));
 
         $this->vista('articolo', [
-            'titolo' => $articolo['titolo'] . ' · WolfPress',
+            'titolo' => $articolo['titolo'] . ' · ' . config('nome'),
             'descrizione' => $articolo['sommario'],
             'articolo' => $articolo,
             'testata' => Testata::trova($articolo['testata']),

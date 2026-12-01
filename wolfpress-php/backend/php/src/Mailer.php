@@ -29,7 +29,7 @@ final class Mailer
             return false;
         }
         $mittente = self::pulisci(Config::get('MAIL_MITTENTE', 'no-reply@localhost'));
-        $nome = self::pulisci(Config::get('MAIL_NOME_MITTENTE', 'WolfPress'));
+        $nome = self::pulisci(Config::get('MAIL_NOME_MITTENTE', 'Il Torrente'));
         $intestazioni = [
             'From: ' . self::codifica($nome) . " <$mittente>",
             'MIME-Version: 1.0',
@@ -162,7 +162,7 @@ final class Mailer
 
     private static function firma(): string
     {
-        return "\n\n— " . Config::get('MAIL_NOME_MITTENTE', 'WolfPress') . "\nMessaggio automatico: non rispondere a questa email.";
+        return "\n\n— " . Config::get('MAIL_NOME_MITTENTE', 'Il Torrente') . "\nMessaggio automatico: non rispondere a questa email.";
     }
 
     /**
@@ -263,7 +263,7 @@ final class Mailer
 
     public static function prova(string $a): bool
     {
-        return self::invia($a, 'Prova del servizio di posta', "Questa è un'email di prova inviata da " . Config::get('MAIL_NOME_MITTENTE', 'WolfPress') . ".\n\n"
+        return self::invia($a, 'Prova del servizio di posta', "Questa è un'email di prova inviata da " . Config::get('MAIL_NOME_MITTENTE', 'Il Torrente') . ".\n\n"
             . "Se la leggi, l'invio funziona. Controlla anche che non sia finita nella posta indesiderata:\nin quel caso mancano o sono errati i record SPF, DKIM o DMARC del dominio del mittente." . self::firma());
     }
 

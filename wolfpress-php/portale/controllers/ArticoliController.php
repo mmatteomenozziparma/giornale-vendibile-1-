@@ -25,13 +25,13 @@ final class ArticoliController extends PortaleController
             Articolo::perTestata(Auth::testata()),
             static fn (array $a): bool => $a['giornalista_id'] === Auth::profilo()
         ));
-        $this->vista('articoli', ['titolo' => 'I miei articoli · WolfPress', 'articoli' => $miei]);
+        $this->vista('articoli', ['titolo' => 'I miei articoli · ' . config('nome'), 'articoli' => $miei]);
     }
 
     public function nuovo(): void
     {
         $this->vista('articolo', [
-            'titolo' => 'Nuovo articolo · WolfPress',
+            'titolo' => 'Nuovo articolo · ' . config('nome'),
             'articolo' => ['id' => '', 'titolo' => '', 'sezione' => '', 'sommario' => '', 'corpo' => '', 'stato' => 'Bozza', 'autore' => Auth::nome(), 'slug' => ''],
             'stati' => $this->statiAmmessi(),
             'modificabile' => true,
@@ -46,7 +46,7 @@ final class ArticoliController extends PortaleController
             return;
         }
         $this->vista('articolo', [
-            'titolo' => $articolo['titolo'] . ' · WolfPress',
+            'titolo' => $articolo['titolo'] . ' · ' . config('nome'),
             'articolo' => $articolo,
             'stati' => $this->statiAmmessi(),
             'modificabile' => $this->modificabile($articolo),

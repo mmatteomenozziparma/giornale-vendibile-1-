@@ -62,7 +62,7 @@ final class Privacy
         $dati = [
             'informazioni' => [
                 'esportato_il' => gmdate('c'),
-                'servizio' => Config::get('MAIL_NOME_MITTENTE', 'WolfPress'),
+                'servizio' => Config::get('MAIL_NOME_MITTENTE', 'Il Torrente'),
                 'nota' => 'Questo file contiene i dati personali associati al tuo account. Le date sono in UTC. La password non è inclusa: è conservata solo come impronta non reversibile.',
             ],
             'account' => [

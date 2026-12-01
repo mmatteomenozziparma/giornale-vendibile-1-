@@ -1,5 +1,5 @@
 /*
- * WolfPress · sito pubblico
+ * Il Torrente · sito pubblico
  * Unico comportamento: i due filtri della tabella "Scegli un modello".
  * Senza JavaScript la tabella resta completa e tutti i link funzionano.
  */

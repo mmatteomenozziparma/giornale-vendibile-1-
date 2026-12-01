@@ -12,7 +12,7 @@ require __DIR__ . '/menu.php';
 $tipi = ['editore' => 'Editore', 'giornalista' => 'Giornalista', 'politico' => 'Politico'];
 ?>
 <section class="wp-intestazione">
-    <span class="wp-occhiello">WolfPress · portale</span>
+    <span class="wp-occhiello"><?= e(config('nome')) ?> · portale</span>
     <h1>Crea un account</h1>
     <p class="wp-intro">Dopo la registrazione riceverai un'email per confermare l'indirizzo. Il profilo viene poi approvato dal nostro staff prima del primo accesso.</p>
 </section>

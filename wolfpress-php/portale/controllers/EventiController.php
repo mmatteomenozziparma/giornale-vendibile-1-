@@ -16,7 +16,7 @@ final class EventiController extends PortaleController
     {
         $organizza = in_array(Auth::ruolo(), ['politico', 'editore'], true);
         $this->vista('eventi', [
-            'titolo' => 'Eventi · WolfPress',
+            'titolo' => 'Eventi · ' . config('nome'),
             'puoCreare' => $organizza,
             'organizzati' => Evento::organizzati(),
             'inviti' => Evento::inviti(),
@@ -67,7 +67,7 @@ final class EventiController extends PortaleController
             $gia[$i['politico_id'] !== null ? 'politico_id' : 'giornalista_id'][(int) ($i['politico_id'] ?? $i['giornalista_id'])] = 1;
         }
         $this->vista('evento', [
-            'titolo' => $evento['titolo'] . ' · WolfPress',
+            'titolo' => $evento['titolo'] . ' · ' . config('nome'),
             'evento' => $evento,
             'politici' => $evento['organizzo'] ? array_diff_key(Evento::politici(), $gia['politico_id']) : [],
             'giornalisti' => $evento['organizzo'] ? array_diff_key(Evento::giornalisti(), $gia['giornalista_id']) : [],

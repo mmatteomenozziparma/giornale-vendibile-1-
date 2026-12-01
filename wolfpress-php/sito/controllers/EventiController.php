@@ -14,7 +14,7 @@ final class EventiController extends SitoController
     {
         $miei = array_column(Evento::partecipazioni(), 'id');
         $this->vista('eventi', [
-            'titolo' => 'Eventi · WolfPress',
+            'titolo' => 'Eventi · ' . config('nome'),
             'eventi' => Evento::pubblici(),
             'miei' => $miei,
             'puoPartecipare' => in_array(Auth::ruolo(), ['user', 'politico', 'giornalista'], true),

@@ -14,7 +14,7 @@ final class DatiController extends PortaleController
     public function index(): void
     {
         $this->vista('i-miei-dati', [
-            'titolo' => 'I miei dati · WolfPress',
+            'titolo' => 'I miei dati · ' . config('nome'),
             'cancellabile' => in_array(Auth::ruolo(), Privacy::CANCELLABILI, true),
             'mesiInattivita' => Privacy::giorni('PRIVACY_INATTIVITA_MESI', 24),
             'mesiTicket' => Privacy::giorni('PRIVACY_TICKET_MESI', 24),

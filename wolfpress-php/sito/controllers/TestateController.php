@@ -22,7 +22,7 @@ final class TestateController extends SitoController
         }
 
         $this->vista('testate', [
-            'titolo' => 'Le testate · WolfPress',
+            'titolo' => 'Le testate · ' . config('nome'),
             'testate' => $testate,
         ]);
     }

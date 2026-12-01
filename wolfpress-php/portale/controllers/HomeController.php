@@ -46,7 +46,7 @@ final class HomeController extends PortaleController
         ];
 
         $this->vista('index', [
-            'titolo' => 'Le tue aree · WolfPress',
+            'titolo' => 'Le tue aree · ' . config('nome'),
             'aree' => $aree[Auth::ruolo()] ?? [],
         ]);
     }

@@ -45,7 +45,7 @@ abstract class SitoController extends Controller
             'partitiMenu' => $partiti,
             'sezioniMenu' => $sezioni,
             'ricercaCorrente' => '',
-            'descrizione' => 'WolfPress: notizie, politici e partiti in un unico sito.',
+            'descrizione' => config('nome') . ': la politica del Parmense. Notizie, partiti, candidati ed eletti in un unico sito.',
             'utente' => $utente,
             'avviso' => $sessione ? Auth::leggiAvviso() : null,
         ];

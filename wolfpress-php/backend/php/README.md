@@ -1,4 +1,4 @@
-# WolfPress — backend PHP + SQL
+# Il Torrente — backend PHP + SQL
 
 Backend unico, dentro `wolfpress-php/backend/`, per i due front end di `wolfpress-php/` (**portale** e **sito**), in PHP 8.1+ senza librerie esterne, con database MySQL 8 / MariaDB 10.4+.
 

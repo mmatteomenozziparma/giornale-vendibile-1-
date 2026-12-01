@@ -1,7 +1,8 @@
-# WolfPress · due front end in PHP (MVC) + Bootstrap
+# Il Torrente · due front end in PHP (MVC) + Bootstrap
 
 Ricostruzione in **PHP + Bootstrap 5 + CSS**, con architettura **MVC**, delle 46 schermate del PDF
-«Schermate dei portali · Il Punto / Atlante Civico» (6 novembre 2026), con il nome definitivo **WolfPress**.
+«Schermate dei portali · Il Punto / Atlante Civico» (6 novembre 2026), con il nome **Il Torrente** (prima «WolfPress»: cartelle, database e cookie conservano il nome tecnico `wolfpress`).
+Il nome e il motto mostrati nelle pagine si cambiano in `app/config.php` (`nome`, `motto`).
 
 | Front end | Cartella | Per chi | Dal PDF |
 | --- | --- | --- | --- |
@@ -81,7 +82,7 @@ proprie, e in alto le schede per passare dall'uno all'altro.
 
 | Contesto | Nel portale | Nel sito |
 | --- | --- | --- |
-| **WolfPress** (verde) | piattaforma del fornitore: infrastruttura, personale, account, assistenza | home, notizie di tutte le testate, ricerca, chi siamo |
+| **Il Torrente** (verde nel portale, blu nel sito) | piattaforma del fornitore: infrastruttura, personale, account, assistenza | home impaginata come la prima pagina di un quotidiano, notizie di tutte le testate, ricerca, chi siamo |
 | **Giornali** (colore della testata) | redazione: configuratore, area cliente, giornalisti, eventi, ticket | una testata con il suo nome e le sue sezioni, oppure l'elenco dei giornali |
 | **Atlante Civico** (terracotta) | pagina del politico, articoli, eventi, clienti e fascicoli, modelli, partiti | partiti, candidati ed eletti, eventi |
 
@@ -201,6 +202,10 @@ funziona comunque, con i normali caricamenti di pagina.
 | 26 | Sezione regionale del partito | `sito/partito.php` |
 | 27 | Indice dei modelli | `sito/politica.php` |
 | 28–47 | Candidatura e mandato (5 livelli) | `sito/politico.php?livello=…&tipo=…` |
+
+**Home del sito** (`sito/index.php`): testata centrata con la data, barra di navigazione, striscia delle ultime
+notizie, apertura con richiami, notizie di spalla, più letti, fascia dell'Atlante Civico, blocchi per sezione
+(prima la Politica), agenda e testate. Gli articoli non hanno ancora immagini: l'impaginazione è solo di titoli.
 
 **Aggiunte rispetto al PDF**: area politico nel portale, scrittura degli articoli con flusso
 bozza → revisione → pubblicazione, e nel sito home, notizie, testate e ricerca unica.

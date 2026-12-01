@@ -1,6 +1,6 @@
 <?php
 /**
- * Unico punto d'ingresso delle API WolfPress.
+ * Unico punto d'ingresso delle API de Il Torrente.
  * La radice del sito web deve essere QUESTA cartella (public/): così
  * src/, .env, storage/ e bin/ non sono raggiungibili dal browser.
  */

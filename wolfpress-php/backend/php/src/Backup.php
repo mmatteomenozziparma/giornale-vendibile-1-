@@ -131,7 +131,7 @@ final class Backup
     {
         $in = fopen($origine, 'rb');
         if ($in === false || fread($in, strlen(self::FIRMA)) !== self::FIRMA) {
-            throw new RuntimeException('Il file non è un backup WolfPress.');
+            throw new RuntimeException('Il file non è un backup di questa piattaforma.');
         }
         $stato = sodium_crypto_secretstream_xchacha20poly1305_init_pull((string) fread($in, SODIUM_CRYPTO_SECRETSTREAM_XCHACHA20POLY1305_HEADERBYTES), self::chiave());
         $out = fopen($destinazione, 'wb');

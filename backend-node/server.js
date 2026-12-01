@@ -1,4 +1,4 @@
-// WolfPress demonstration API. In-memory data only; NOT safe for deployment.
+// Il Torrente demonstration API. In-memory data only; NOT safe for deployment.
 // Important: no authentication/authorization, durable storage or tenant security.
 // Bind to loopback only; do not expose publicly.
 import http from "node:http";
@@ -13,7 +13,7 @@ const tickets=[];
 const articles=[
 {id:1,slug:"territori-e-comunita",title:"Territori e comunità: nuove prospettive",category:"Territori",author:"Redazione demo",date:"2026-11-05",summary:"Un articolo dimostrativo dedicato ai servizi locali.",body:"Questa pagina illustra una struttura editoriale. Il contenuto è fittizio e non rappresenta una notizia verificata."},
 {id:2,slug:"lavoro-e-innovazione",title:"Lavoro e innovazione digitale",category:"Lavoro",author:"Redazione demo",date:"2026-11-04",summary:"Tecnologie e lavoro in una redazione moderna.",body:"Il flusso editoriale separa proposta, revisione, approvazione e pubblicazione. I dati qui mostrati sono esempi."},
-{id:3,slug:"cultura-e-citta",title:"Cultura e città: progetti che coinvolgono",category:"Cultura",author:"Redazione demo",date:"2026-11-03",summary:"Idee e iniziative culturali.",body:"Il modello WolfPress può ospitare molte testate indipendenti. L'interfaccia dimostrativa non pubblica contenuti reali."},
+{id:3,slug:"cultura-e-citta",title:"Cultura e città: progetti che coinvolgono",category:"Cultura",author:"Redazione demo",date:"2026-11-03",summary:"Idee e iniziative culturali.",body:"Il modello Il Torrente può ospitare molte testate indipendenti. L'interfaccia dimostrativa non pubblica contenuti reali."},
 {id:4,slug:"sport-e-partecipazione",title:"Sport e partecipazione",category:"Sport",author:"Redazione demo",date:"2026-11-02",summary:"Lo sport come racconto del territorio.",body:"Articolo dimostrativo."},
 {id:5,slug:"tecnologia-accessibile",title:"Tecnologia accessibile per tutti",category:"Tecnologia",author:"Redazione demo",date:"2026-11-01",summary:"Progettare servizi digitali inclusivi.",body:"Articolo dimostrativo."},
 {id:6,slug:"istituzioni-e-cittadini",title:"Istituzioni e cittadini",category:"Politica",author:"Redazione demo",date:"2026-10-30",summary:"Una sezione politica con schede dedicate.",body:"Articolo dimostrativo."}
@@ -39,4 +39,4 @@ const requested=u.pathname==="/"?"/index.html":u.pathname;const full=path.resolv
 let data;try{data=await fs.readFile(full)}catch{return json(res,404,{error:"File non trovato"})}
 res.writeHead(200,{"Content-Type":types[path.extname(full)]||"application/octet-stream","Cache-Control":"no-store"});res.end(req.method==="HEAD"?undefined:data);
 })().catch(e=>json(res,500,{error:"Errore interno del server demo"}))}
-if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){http.createServer(handler).listen(port,host,()=>console.log("WolfPress demo: http://"+host+":"+port))}
+if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){http.createServer(handler).listen(port,host,()=>console.log("Il Torrente demo: http://"+host+":"+port))}

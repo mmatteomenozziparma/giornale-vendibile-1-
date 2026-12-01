@@ -1,5 +1,5 @@
 /* ==========================================================================
-   WolfPress · portale (single page application)
+   Il Torrente · portale (single page application)
    Struttura: menu laterale scuro + barra in alto + contenuto.
    ========================================================================== */
 
@@ -420,7 +420,7 @@
 
 /* ---------------------------------------------------------------------
  * Menu contestuale: gruppi di voci e colori dei tre contesti
- * (WolfPress = verde, Giornali = colore della testata, Atlante Civico = terracotta)
+ * (Il Torrente = verde, Giornali = colore della testata, Atlante Civico = terracotta)
  * ------------------------------------------------------------------- */
 .wp-menu ul + .wp-menu-titolo { margin-top: 1.15rem; }
 .wp-contesto-atlante .wp-laterale-interno { background: linear-gradient(180deg, #2f1810 0%, #45251a 100%); }

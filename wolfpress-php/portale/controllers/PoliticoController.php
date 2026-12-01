@@ -21,7 +21,7 @@ final class PoliticoController extends PortaleController
         $this->voce = $scenario;
 
         $this->vista('politico', [
-            'titolo' => Politico::SCENARI[$scenario] . ' · ' . $politico['nome'] . ' · WolfPress',
+            'titolo' => Politico::SCENARI[$scenario] . ' · ' . $politico['nome'] . ' · ' . config('nome'),
             'politico' => $politico,
             'scenario' => $scenario,
             'dati' => $politico[$scenario],
@@ -41,7 +41,7 @@ final class PoliticoController extends PortaleController
         $this->voce = 'articoli';
         $vuoto = ['id' => '', 'titolo' => '', 'categoria' => '', 'sommario' => '', 'corpo' => '', 'stato' => 'Bozza'];
         $this->vista('politico-articoli', [
-            'titolo' => 'I tuoi articoli · WolfPress',
+            'titolo' => 'I tuoi articoli · ' . config('nome'),
             'articoli' => ArticoloPolitico::perPolitico($politico['db_id']),
             'articolo' => ArticoloPolitico::trova($this->parametro('id', 20), $politico['db_id']) ?? $vuoto,
         ]);
