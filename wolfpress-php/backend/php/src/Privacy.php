@@ -78,6 +78,7 @@ final class Privacy
                 'ultimo_accesso_il' => $account['ultimo_accesso_il'],
             ],
             'profilo' => $profilo,
+            'accessi_con_account_esterni' => Database::righe('SELECT fornitore, creato_il AS collegato_il FROM identita_social WHERE generalita_id = ? ORDER BY id', [$gid]),
             'ticket' => array_map(static function (array $t): array {
                 $t['messaggi'] = Database::righe(
                     "SELECT m.testo, m.creato_il, IF(m.autore_id = ?, 'io', 'assistenza') AS autore FROM ticket_messaggi m WHERE m.ticket_id = ? ORDER BY m.id",
@@ -152,9 +153,13 @@ final class Privacy
     public static function eliminaMio(array $account, string $password): string
     {
         Account::limita('cancellazione', 5, 60);
-        if (!Cifratura::verificaPassword($password, (string) $account['password_hash'])) {
+        // Chi è entrato solo con Google, Microsoft, Apple o Facebook non ha una password: conferma scrivendo ELIMINA.
+        $confermato = $account['password_hash'] === null
+            ? hash_equals('ELIMINA', trim($password))
+            : Cifratura::verificaPassword($password, (string) $account['password_hash']);
+        if (!$confermato) {
             Account::segna('cancellazione');
-            throw new ErroreApi('Password non corretta: l\'account non è stato cancellato.', 403);
+            throw new ErroreApi($account['password_hash'] === null ? 'Per confermare scrivi ELIMINA: l\'account non è stato cancellato.' : 'Password non corretta: l\'account non è stato cancellato.', 403);
         }
         return self::elimina((int) $account['id'], 'utente');
     }
@@ -230,6 +235,7 @@ final class Privacy
             Database::esegui('UPDATE referenti_clienti_atlante SET revocato_il = COALESCE(revocato_il, NOW()) WHERE generalita_id = ?', [$generalitaId]);
             Database::esegui('UPDATE clienti_atlante SET rappresentante_id = NULL WHERE rappresentante_id = ?', [$generalitaId]);
             Database::esegui('DELETE FROM token_email WHERE generalita_id = ?', [$generalitaId]);
+            Database::esegui('DELETE FROM identita_social WHERE generalita_id = ?', [$generalitaId]);
 
             // Prima si svuota la riga (così, comunque vada, non restano dati personali)...
             Database::esegui(

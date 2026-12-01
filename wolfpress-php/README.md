@@ -203,9 +203,21 @@ funziona comunque, con i normali caricamenti di pagina.
 | 27 | Indice dei modelli | `sito/politica.php` |
 | 28–47 | Candidatura e mandato (5 livelli) | `sito/politico.php?livello=…&tipo=…` |
 
-**Home del sito** (`sito/index.php`): testata centrata con la data, barra di navigazione, striscia delle ultime
-notizie, apertura con richiami, notizie di spalla, più letti, fascia dell'Atlante Civico, blocchi per sezione
-(prima la Politica), agenda e testate. Gli articoli non hanno ancora immagini: l'impaginazione è solo di titoli.
+**Sito in stile blog di notizie** (testata scura che resta in alto, schede con immagine):
+
+- `sito/index.php`, la home: mosaico con le cinque notizie più recenti, flusso «Ultime notizie» con colonna
+  laterale (più letti, invito a registrarsi, agenda, testate), fascia dell'Atlante Civico, righe per sezione.
+- `sito/notizie.php`, l'elenco: articoli con immagine a sinistra, filtri per sezione e testata, dieci per pagina.
+- `sito/articolo.php`, l'articolo: sezione, titolo, autore, data, tempo di lettura, letture, copertina, testo,
+  pulsanti di condivisione (semplici link: nessuno script esterno), riquadro dell'autore, «Leggi anche».
+- **Immagine di copertina**: si carica dal modulo dell'articolo nel portale (PNG, JPEG o WebP, massimo 4 MB).
+  Viene ridotta a 1600 pixel e salvata in `storage/copertine/` senza i dati nascosti della fotocamera; la serve
+  `sito/copertina.php`. Un articolo senza immagine ha una copertina disegnata con colore e icona della sezione.
+
+**Accesso con Google, Microsoft, Apple, Facebook** (solo lettori del sito): i pulsanti «Continua con...»
+compaiono in `sito/login.php` e `sito/registrazione.php` per i fornitori le cui chiavi sono nel `.env`
+(voci `SOCIAL_...`, vedi `backend/php/README.md`). Chi entra così per la prima volta ottiene un account di
+lettore senza password; dalla pagina dell'account si collegano o scollegano altri metodi.
 
 **Aggiunte rispetto al PDF**: area politico nel portale, scrittura degli articoli con flusso
 bozza → revisione → pubblicazione, e nel sito home, notizie, testate e ricerca unica.
@@ -249,9 +261,9 @@ pagine di lettura del sito.
 ## Prova automatica
 
 `php tests/prova.php` (istruzioni in cima al file, su un database **di prova**) avvia il server e una
-finta API Stripe ed esegue 260 controlli su portale e sito: accessi, permessi per ruolo, articoli, ticket,
+finta API Stripe ed esegue 286 controlli su portale e sito: accessi, permessi per ruolo, articoli, ticket,
 approvazioni, eventi e inviti, partiti, più testate, lettori, donazione, abbonamento, webhook, Atlante Civico,
-menu per contesto, esportazione dei dati, cancellazione degli account, scadenze automatiche, invio SMTP
+menu per contesto, esportazione dei dati, cancellazione degli account, accesso con account esterni (finto fornitore), immagini di copertina, scadenze automatiche, invio SMTP
 (con un finto server) e backup con ripristino. Va rilanciata ogni volta da un database appena ricreato.
 
 ## Licenze di terze parti

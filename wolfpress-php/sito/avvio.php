@@ -12,7 +12,10 @@ require_once dirname(__DIR__) . '/app/bootstrap.php';
 require_once __DIR__ . '/core/SitoController.php';
 
 $wpPagina = basename($_SERVER['SCRIPT_FILENAME'], '.php');
-if (isset($_COOKIE['wolfpress']) || in_array($wpPagina, ['login', 'registrazione', 'password', 'account', 'sostieni'], true)) {
+// Eccezione: il POST con cui Apple riporta il browser su social.php arriva senza cookie; aprire lì
+// una sessione nuova cancellerebbe quella in corso (vedi SocialController::ritorno).
+$wpRitornoApple = $wpPagina === 'social' && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && !isset($_GET['azione']);
+if (!$wpRitornoApple && (isset($_COOKIE['wolfpress']) || in_array($wpPagina, ['login', 'registrazione', 'password', 'account', 'sostieni', 'social'], true))) {
     Auth::avviaSessione();
 }
-unset($wpPagina);
+unset($wpPagina, $wpRitornoApple);

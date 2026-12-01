@@ -114,8 +114,13 @@ $euro = static fn ($centesimi): string => '€ ' . number_format((int) $centesim
                 <form method="post" action="<?= e(url('account/elimina')) ?>">
                     <?= Csrf::campo() ?>
                     <div class="mb-2">
-                        <label class="form-label" for="password-cancella">Conferma con la tua password</label>
-                        <input class="form-control" type="password" id="password-cancella" name="password" maxlength="128" autocomplete="current-password" required>
+                        <?php if ($senzaPassword): ?>
+                            <label class="form-label" for="password-cancella">Per confermare scrivi ELIMINA</label>
+                            <input class="form-control" type="text" id="password-cancella" name="password" maxlength="20" autocomplete="off" required>
+                        <?php else: ?>
+                            <label class="form-label" for="password-cancella">Conferma con la tua password</label>
+                            <input class="form-control" type="password" id="password-cancella" name="password" maxlength="128" autocomplete="current-password" required>
+                        <?php endif; ?>
                     </div>
                     <div class="form-check mb-2">
                         <input class="form-check-input" type="checkbox" id="conferma-cancella" name="conferma" value="1" required>
@@ -132,6 +137,25 @@ $euro = static fn ($centesimi): string => '€ ' . number_format((int) $centesim
         <?php endif; ?>
     </div>
 </section>
+
+<?php if ($lettore && ($social || $collegati)): ?>
+    <section class="wp-scheda mt-3" id="accesso">
+        <h2>Come accedi</h2>
+        <p><?= $senzaPassword ? 'Non hai ancora una password: per sceglierne una usa «Password dimenticata» dalla pagina di accesso.' : 'Accedi con email e password.' ?></p>
+        <?php foreach ($collegati as $c): ?>
+            <form class="d-flex flex-wrap align-items-center gap-2 mb-2" method="post" action="<?= e(url('social/scollega')) ?>">
+                <?= Csrf::campo() ?>
+                <input type="hidden" name="fornitore" value="<?= e($c['fornitore']) ?>">
+                <span><i class="bi bi-<?= e($c['fornitore']) ?>" aria-hidden="true"></i> <strong><?= e($c['nome']) ?></strong> · collegato il <?= e(data_it(ora_locale($c['creato_il'], 'Y-m-d'))) ?></span>
+                <button class="btn btn-wp-bordo btn-sm" type="submit">Scollega <span class="visually-hidden"><?= e($c['nome']) ?></span></button>
+            </form>
+        <?php endforeach; ?>
+        <?php if (array_diff_key($social, array_flip(array_column($collegati, 'fornitore')))): ?>
+            <h3 class="h6 mt-3">Aggiungi un altro modo di accedere</h3>
+            <?php View::parziale('social', ['social' => $social, 'collegati' => array_column($collegati, 'fornitore')]); ?>
+        <?php endif; ?>
+    </section>
+<?php endif; ?>
 
 <form class="mt-3" method="post" action="<?= e(url('account/esci')) ?>">
     <?= Csrf::campo() ?>

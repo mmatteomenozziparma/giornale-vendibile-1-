@@ -15,7 +15,7 @@ final class AccountController extends SitoController
         if (Auth::utente() !== null) {
             $this->vai('account');
         }
-        $this->vista('login', ['titolo' => 'Accedi · ' . config('nome')]);
+        $this->vista('login', ['titolo' => 'Accedi · ' . config('nome'), 'social' => Social::attivi()]);
     }
 
     /** account.php: riepilogo dell'account collegato. */
@@ -33,6 +33,9 @@ final class AccountController extends SitoController
             'mesiNewsletter' => Privacy::giorni('PRIVACY_NEWSLETTER_MESI', 24),
             'mesiInattivita' => Privacy::giorni('PRIVACY_INATTIVITA_MESI', 24),
             'eventi' => Evento::partecipazioni(),
+            'social' => $lettore ? Social::attivi() : [],
+            'collegati' => $lettore ? Social::collegati($utente['id']) : [],
+            'senzaPassword' => (Account::corrente()['password_hash'] ?? null) === null,
             'iscrizioni' => !$lettore ? [] : Database::righe(
                 "SELECT i.id, i.newsletter, COALESCE(j.nome, TRIM(CONCAT(g.nome, ' ', g.cognome))) AS nome, j.slug AS testata, p.slug AS politico
                  FROM iscrizioni i LEFT JOIN giornali j ON j.id = i.giornale_id
@@ -67,7 +70,7 @@ final class AccountController extends SitoController
 
     public function registrati(): void
     {
-        $this->vista('registrazione', ['titolo' => 'Registrati · ' . config('nome')]);
+        $this->vista('registrazione', ['titolo' => 'Registrati · ' . config('nome'), 'social' => Social::attivi()]);
     }
 
     public function registra(): void

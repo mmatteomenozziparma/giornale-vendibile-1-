@@ -14,7 +14,7 @@ require __DIR__ . '/menu.php';
 <header class="wp-intestazione-pagina">
     <span class="wp-occhiello">Notizie</span>
     <h1><?= e($intestazione) ?></h1>
-    <p><?= count($articoli) ?> <?= count($articoli) === 1 ? 'articolo pubblicato' : 'articoli pubblicati' ?> dalle testate della piattaforma.</p>
+    <p><?= (int) $totale ?> <?= $totale === 1 ? 'articolo pubblicato' : 'articoli pubblicati' ?> dalle testate della piattaforma<?= $pagine > 1 ? ' · pagina ' . (int) $pagina . ' di ' . (int) $pagine : '' ?>.</p>
 </header>
 
 <div class="wp-filtri">
@@ -40,18 +40,34 @@ require __DIR__ . '/menu.php';
     </form>
 </div>
 
-<?php if (!$articoli): ?>
-    <div class="wp-scheda">
-        <h2>Nessun articolo</h2>
-        <p class="mb-0">Non ci sono articoli pubblicati con questi filtri. <a href="<?= e(url('notizie')) ?>">Vedi tutte le notizie</a>.</p>
-    </div>
-<?php else: ?>
-    <div class="row g-3">
-        <?php foreach ($articoli as $articolo): ?>
-            <div class="col-md-6 col-lg-4">
-                <?php View::parziale('scheda_articolo', ['articolo' => $articolo]); ?>
+<div class="wp-colonne">
+    <div class="wp-colonne-principale">
+        <?php if (!$articoli): ?>
+            <div class="wp-scheda">
+                <h2>Nessun articolo</h2>
+                <p class="mb-0">Non ci sono articoli pubblicati con questi filtri. <a href="<?= e(url('notizie')) ?>">Vedi tutte le notizie</a>.</p>
             </div>
+        <?php endif; ?>
+        <?php foreach ($articoli as $articolo): ?>
+            <?php View::parziale('riga_articolo', ['articolo' => $articolo]); ?>
         <?php endforeach; ?>
+
+        <?php if ($pagine > 1): ?>
+            <?php $filtri = array_filter(['sezione' => $sezione, 'testata' => $testata]); ?>
+            <nav class="wp-pagine" aria-label="Pagine dell'elenco">
+                <?php if ($pagina > 1): ?>
+                    <a class="btn btn-wp-bordo" href="<?= e(url('notizie', $filtri + ($pagina > 2 ? ['pagina' => $pagina - 1] : []))) ?>" rel="prev"><i class="bi bi-arrow-left" aria-hidden="true"></i> Più recenti</a>
+                <?php endif; ?>
+                <span>Pagina <?= (int) $pagina ?> di <?= (int) $pagine ?></span>
+                <?php if ($pagina < $pagine): ?>
+                    <a class="btn btn-wp" href="<?= e(url('notizie', $filtri + ['pagina' => $pagina + 1])) ?>" rel="next">Meno recenti <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+                <?php endif; ?>
+            </nav>
+        <?php endif; ?>
     </div>
-<?php endif; ?>
+
+    <aside class="wp-colonne-lato" aria-label="I più letti">
+        <?php View::parziale('laterale', ['piuLetti' => $piuLetti, 'utente' => $utente]); ?>
+    </aside>
+</div>
 <?php require __DIR__ . '/footer.php'; ?>

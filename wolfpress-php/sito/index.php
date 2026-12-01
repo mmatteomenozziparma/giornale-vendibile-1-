@@ -1,8 +1,7 @@
 <?php
 /**
- * Home del sito, impaginata come la prima pagina di un quotidiano:
- * ultime notizie, apertura con richiami, notizie di spalla, più letti,
- * Atlante Civico, blocchi per sezione, agenda e testate.
+ * Home del sito, in stile blog di notizie: mosaico in evidenza, flusso delle ultime
+ * notizie con colonna laterale, righe per sezione, Atlante Civico.
  */
 require_once __DIR__ . '/avvio.php';
 extract(pagina(__FILE__));               // dati preparati dal controller (cartella controllers/)
@@ -11,82 +10,76 @@ require __DIR__ . '/menu.php';
 
 $indirizzo = static fn (array $articolo): string => url('notizie/articolo', ['slug' => $articolo['slug']]);
 ?>
-<?php if (!$apertura): ?>
-    <section class="wp-scheda">
-        <h1><?= e(config('nome')) ?></h1>
-        <p class="mb-0">Non ci sono ancora notizie pubblicate.</p>
-    </section>
+<h1 class="visually-hidden"><?= e(config('nome')) ?>: <?= e(config('motto')) ?></h1>
+
+<?php if (!$mosaico): ?>
+    <section class="wp-scheda"><p class="mb-0">Non ci sono ancora notizie pubblicate.</p></section>
 <?php else: ?>
-    <section class="wp-ultime" aria-labelledby="titolo-ultime">
-        <h2 id="titolo-ultime">Ultime notizie</h2>
-        <ul>
-            <?php foreach ($ultime as $articolo): ?>
-                <li>
-                    <time datetime="<?= e($articolo['data']) ?>"><?= e(data_it($articolo['data'], false)) ?></time>
-                    <a href="<?= e($indirizzo($articolo)) ?>"><?= e($articolo['titolo']) ?></a>
-                </li>
-            <?php endforeach; ?>
-        </ul>
-        <a class="wp-ultime-tutte" href="<?= e(url('notizie')) ?>">Tutte <i class="bi bi-chevron-right" aria-hidden="true"></i></a>
-    </section>
-
-    <section class="wp-prima" aria-label="In primo piano">
-        <div class="wp-prima-apertura">
-            <span class="wp-occhiello">
-                <a href="<?= e(url('notizie', ['sezione' => $apertura['sezione']])) ?>"><?= e($apertura['sezione']) ?></a>
-            </span>
-            <h1><a href="<?= e($indirizzo($apertura)) ?>"><?= e($apertura['titolo']) ?></a></h1>
-            <p class="wp-prima-sommario"><?= e($apertura['sommario']) ?></p>
-            <p class="wp-firma-breve">di <strong><?= e($apertura['autore']) ?></strong> · <?= e(Testata::nome($apertura['testata'])) ?> · <time datetime="<?= e($apertura['data']) ?>"><?= e(data_it($apertura['data'])) ?></time></p>
-            <?php if ($correlati): ?>
-                <ul class="wp-richiami">
-                    <?php foreach ($correlati as $articolo): ?>
-                        <li><a href="<?= e($indirizzo($articolo)) ?>"><?= e($articolo['titolo']) ?></a></li>
-                    <?php endforeach; ?>
-                </ul>
-            <?php endif; ?>
-            <?php if ($sotto): ?>
-                <div class="wp-prima-sotto">
-                    <?php foreach ($sotto as $articolo): ?>
-                        <article class="wp-titolo-notizia">
-                            <span class="wp-occhiello">
-                                <a href="<?= e(url('notizie', ['sezione' => $articolo['sezione']])) ?>"><?= e($articolo['sezione']) ?></a>
-                            </span>
-                            <h2><a href="<?= e($indirizzo($articolo)) ?>"><?= e($articolo['titolo']) ?></a></h2>
-                            <p><?= e($articolo['sommario']) ?></p>
-                            <small><?= e(Testata::nome($articolo['testata'])) ?> · <time datetime="<?= e($articolo['data']) ?>"><?= e(data_it($articolo['data'], false)) ?></time></small>
-                        </article>
-                    <?php endforeach; ?>
-                </div>
-            <?php endif; ?>
-        </div>
-
-        <div class="wp-prima-spalla">
-            <?php foreach ($spalla as $articolo): ?>
-                <article class="wp-titolo-notizia">
-                    <span class="wp-occhiello">
-                        <a href="<?= e(url('notizie', ['sezione' => $articolo['sezione']])) ?>"><?= e($articolo['sezione']) ?></a>
-                    </span>
+    <section class="wp-mosaico wp-mosaico-<?= count($mosaico) ?>" aria-label="In evidenza">
+        <?php foreach ($mosaico as $posizione => $articolo): ?>
+            <article class="wp-tessera<?= $posizione === 0 ? ' wp-tessera-grande' : '' ?>">
+                <?php View::parziale('copertina', ['articolo' => $articolo, 'pigra' => false]); ?>
+                <div class="wp-tessera-testo">
+                    <span class="wp-badge"><?= e($articolo['sezione']) ?></span>
                     <h2><a href="<?= e($indirizzo($articolo)) ?>"><?= e($articolo['titolo']) ?></a></h2>
-                    <p><?= e($articolo['sommario']) ?></p>
-                    <small><?= e(Testata::nome($articolo['testata'])) ?> · <time datetime="<?= e($articolo['data']) ?>"><?= e(data_it($articolo['data'], false)) ?></time></small>
-                </article>
-            <?php endforeach; ?>
-        </div>
-
-        <aside class="wp-prima-letti" aria-labelledby="titolo-piu-letti">
-            <h2 class="wp-fascia" id="titolo-piu-letti">I più letti</h2>
-            <ol class="wp-classifica">
-                <?php foreach ($piuLetti as $articolo): ?>
-                    <li>
-                        <a href="<?= e($indirizzo($articolo)) ?>"><?= e($articolo['titolo']) ?></a>
-                        <small><?= e($articolo['sezione']) ?> · <?= e(numero((int) $articolo['letture'])) ?> letture</small>
-                    </li>
-                <?php endforeach; ?>
-            </ol>
-        </aside>
+                    <?php if ($posizione === 0): ?><p><?= e($articolo['sommario']) ?></p><?php endif; ?>
+                    <small><?= e($articolo['autore']) ?> · <time datetime="<?= e($articolo['data']) ?>"><?= e(data_it($articolo['data'], false)) ?></time></small>
+                </div>
+            </article>
+        <?php endforeach; ?>
     </section>
 <?php endif; ?>
+
+<div class="wp-colonne">
+    <div class="wp-colonne-principale">
+        <section aria-labelledby="titolo-ultime">
+            <div class="wp-titolo-sezione">
+                <h2 id="titolo-ultime">Ultime notizie</h2>
+                <a href="<?= e(url('notizie')) ?>">Vedi tutte <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+            </div>
+            <?php foreach ($flusso as $articolo): ?>
+                <?php View::parziale('riga_articolo', ['articolo' => $articolo]); ?>
+            <?php endforeach; ?>
+            <?php if (!$flusso): ?>
+                <p class="wp-sottotitolo">Le altre notizie compariranno qui.</p>
+            <?php else: ?>
+                <a class="btn btn-wp w-100 mt-3" href="<?= e(url('notizie')) ?>">Tutte le notizie <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+            <?php endif; ?>
+        </section>
+    </div>
+
+    <aside class="wp-colonne-lato" aria-label="In evidenza e servizi">
+        <?php View::parziale('laterale', ['piuLetti' => $piuLetti, 'utente' => $utente]); ?>
+
+        <section class="wp-box" aria-labelledby="titolo-agenda">
+            <h2 class="wp-box-titolo" id="titolo-agenda"><i class="bi bi-calendar-event" aria-hidden="true"></i> Agenda</h2>
+            <?php if (!$eventi): ?>
+                <p class="wp-sottotitolo mb-0">Non ci sono eventi pubblici in programma.</p>
+            <?php endif; ?>
+            <?php foreach ($eventi as $evento): ?>
+                <?php [$giorno, $mese] = giorno_mese($evento['data']); ?>
+                <a class="wp-appuntamento" href="<?= e(url('eventi', [], 'evento-' . $evento['id'])) ?>">
+                    <span class="wp-data"><b><?= e($giorno) ?></b><small><?= e($mese) ?></small></span>
+                    <span>
+                        <strong><?= e($evento['titolo']) ?></strong>
+                        <small><?= $evento['ora'] !== '' ? 'ore ' . e($evento['ora']) : '' ?><?= $evento['ora'] !== '' && $evento['luogo'] !== '' ? ' · ' : '' ?><?= e($evento['luogo']) ?></small>
+                    </span>
+                </a>
+            <?php endforeach; ?>
+            <a class="wp-box-link" href="<?= e(url('eventi')) ?>">Tutti gli eventi</a>
+        </section>
+
+        <section class="wp-box" aria-labelledby="titolo-testate">
+            <h2 class="wp-box-titolo" id="titolo-testate"><i class="bi bi-newspaper" aria-hidden="true"></i> Le testate</h2>
+            <?php foreach ($testate as $testata): ?>
+                <a class="wp-testata-riga" href="<?= e(url('notizie', ['testata' => $testata['id']])) ?>">
+                    <strong><?= e($testata['nome']) ?></strong>
+                    <span><?= e($testata['descrizione']) ?></span>
+                </a>
+            <?php endforeach; ?>
+        </section>
+    </aside>
+</div>
 
 <section class="wp-atlante-home" aria-labelledby="titolo-politica">
     <div class="wp-atlante-home-testa">
@@ -126,58 +119,17 @@ $indirizzo = static fn (array $articolo): string => url('notizie/articolo', ['sl
     </div>
 </section>
 
-<div class="wp-sotto">
-    <div class="wp-sotto-sezioni">
-        <?php foreach ($sezioni as $nome => $articoli): ?>
-            <section class="wp-blocco" aria-labelledby="sezione-<?= e(md5($nome)) ?>">
-                <div class="wp-fascia">
-                    <h2 id="sezione-<?= e(md5($nome)) ?>"><a href="<?= e(url('notizie', ['sezione' => $nome])) ?>"><?= e($nome) ?></a></h2>
-                    <a href="<?= e(url('notizie', ['sezione' => $nome])) ?>">Tutte <i class="bi bi-chevron-right" aria-hidden="true"></i></a>
-                </div>
-                <?php foreach ($articoli as $posizione => $articolo): ?>
-                    <article class="wp-titolo-notizia<?= $posizione === 0 ? ' wp-titolo-grande' : '' ?>">
-                        <h3><a href="<?= e($indirizzo($articolo)) ?>"><?= e($articolo['titolo']) ?></a></h3>
-                        <?php if ($posizione === 0): ?><p><?= e($articolo['sommario']) ?></p><?php endif; ?>
-                        <small><?= e(Testata::nome($articolo['testata'])) ?> · <time datetime="<?= e($articolo['data']) ?>"><?= e(data_it($articolo['data'], false)) ?></time></small>
-                    </article>
-                <?php endforeach; ?>
-            </section>
-        <?php endforeach; ?>
-    </div>
-
-    <aside class="wp-sotto-lato">
-        <section aria-labelledby="titolo-agenda">
-            <div class="wp-fascia">
-                <h2 id="titolo-agenda"><a href="<?= e(url('eventi')) ?>">Agenda</a></h2>
-                <a href="<?= e(url('eventi')) ?>">Tutti <i class="bi bi-chevron-right" aria-hidden="true"></i></a>
-            </div>
-            <?php if (!$eventi): ?>
-                <p class="wp-sottotitolo">Non ci sono eventi pubblici in programma.</p>
-            <?php endif; ?>
-            <?php foreach ($eventi as $evento): ?>
-                <?php [$giorno, $mese] = giorno_mese($evento['data']); ?>
-                <a class="wp-appuntamento" href="<?= e(url('eventi', [], 'evento-' . $evento['id'])) ?>">
-                    <span class="wp-data"><b><?= e($giorno) ?></b><small><?= e($mese) ?></small></span>
-                    <span>
-                        <strong><?= e($evento['titolo']) ?></strong>
-                        <small><?= $evento['ora'] !== '' ? 'ore ' . e($evento['ora']) : '' ?><?= $evento['ora'] !== '' && $evento['luogo'] !== '' ? ' · ' : '' ?><?= e($evento['luogo']) ?></small>
-                    </span>
-                </a>
+<?php foreach ($sezioni as $nome => $articoli): ?>
+    <section aria-labelledby="sezione-<?= e(md5($nome)) ?>">
+        <div class="wp-titolo-sezione">
+            <h2 id="sezione-<?= e(md5($nome)) ?>"><?= e($nome) ?></h2>
+            <a href="<?= e(url('notizie', ['sezione' => $nome])) ?>">Tutto su <?= e($nome) ?> <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+        </div>
+        <div class="wp-griglia">
+            <?php foreach ($articoli as $articolo): ?>
+                <?php View::parziale('scheda_articolo', ['articolo' => $articolo]); ?>
             <?php endforeach; ?>
-        </section>
-
-        <section aria-labelledby="titolo-testate">
-            <div class="wp-fascia">
-                <h2 id="titolo-testate"><a href="<?= e(url('testate')) ?>">Le testate</a></h2>
-                <a href="<?= e(url('testate')) ?>">Tutte <i class="bi bi-chevron-right" aria-hidden="true"></i></a>
-            </div>
-            <?php foreach ($testate as $testata): ?>
-                <a class="wp-testata-riga" href="<?= e(url('notizie', ['testata' => $testata['id']])) ?>">
-                    <strong><?= e($testata['nome']) ?></strong>
-                    <span><?= e($testata['descrizione']) ?></span>
-                </a>
-            <?php endforeach; ?>
-        </section>
-    </aside>
-</div>
+        </div>
+    </section>
+<?php endforeach; ?>
 <?php require __DIR__ . '/footer.php'; ?>

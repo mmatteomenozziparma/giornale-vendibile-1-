@@ -15,7 +15,12 @@ require __DIR__ . '/menu.php';
 
 <div class="row">
     <div class="col-lg-6">
-        <form class="wp-scheda" method="post" action="<?= e(url('account/entra')) ?>">
+        <div class="wp-scheda">
+        <?php if ($social): ?>
+            <?php View::parziale('social', ['social' => $social]); ?>
+            <p class="wp-oppure"><span>oppure con email e password</span></p>
+        <?php endif; ?>
+        <form method="post" action="<?= e(url('account/entra')) ?>">
             <?= Csrf::campo() ?>
             <div class="mb-3">
                 <label class="form-label" for="email">Email</label>
@@ -30,11 +35,12 @@ require __DIR__ . '/menu.php';
                 <a href="<?= e(url('account/password')) ?>">Password dimenticata</a>
             </div>
         </form>
+        </div>
     </div>
     <div class="col-lg-6 mt-3 mt-lg-0">
         <section class="wp-scheda h-100">
             <h2>Non hai un account?</h2>
-            <p>La registrazione è gratuita e richiede solo nome, email e password.</p>
+            <p>La registrazione è gratuita: bastano nome, email e password<?= $social ? ', oppure un account ' . e(implode(', ', $social)) : '' ?>.</p>
             <a class="btn btn-wp" href="<?= e(url('account/registrati')) ?>">Registrati</a>
             <p class="mt-3 mb-0">Sei un editore, un giornalista o un politico? <a href="<?= e(url_portale('accesso')) ?>">Vai al portale</a>.</p>
         </section>

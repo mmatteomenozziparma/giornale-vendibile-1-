@@ -32,7 +32,7 @@ final class ArticoliController extends PortaleController
     {
         $this->vista('articolo', [
             'titolo' => 'Nuovo articolo · ' . config('nome'),
-            'articolo' => ['id' => '', 'titolo' => '', 'sezione' => '', 'sommario' => '', 'corpo' => '', 'stato' => 'Bozza', 'autore' => Auth::nome(), 'slug' => ''],
+            'articolo' => ['id' => '', 'titolo' => '', 'sezione' => '', 'sommario' => '', 'corpo' => '', 'stato' => 'Bozza', 'autore' => Auth::nome(), 'slug' => '', 'copertina' => ''],
             'stati' => $this->statiAmmessi(),
             'modificabile' => true,
         ]);
@@ -84,8 +84,19 @@ final class ArticoliController extends PortaleController
 
         if ($esistente !== null) {
             Articolo::salva($dati + $esistente);
+            $idSalvato = (string) $esistente['id'];
         } else {
-            Articolo::crea($dati + ['testata' => Auth::testata()]);
+            $idSalvato = (string) Articolo::crea($dati + ['testata' => Auth::testata()])['id'];
+        }
+
+        // Immagine di copertina: si può togliere quella presente oppure caricarne una nuova.
+        if ($this->campo('togli_copertina', 1) === '1') {
+            Articolo::impostaCopertina($idSalvato, '');
+        }
+        $erroreCopertina = Articolo::caricaCopertina($idSalvato, $_FILES['copertina'] ?? null);
+        if ($erroreCopertina !== '') {
+            $this->avviso('Articolo salvato, ma senza la nuova immagine. ' . $erroreCopertina, 'errore');
+            $this->vai('articoli/modifica', ['id' => $idSalvato]);
         }
 
         $messaggi = [

@@ -12,6 +12,7 @@ return [
     'index' => ['home', 'index'],               // Home del sito: notizia in primo piano, ultime notizie, politica e testate.
     'notizie' => ['notizie', 'index'],          // Notizie: elenco filtrabile per sezione e testata.
     'articolo' => ['notizie', 'articolo'],      // Pagina di un articolo di giornale.
+    'copertina' => ['media', 'copertina'],      // Immagine di copertina di un articolo (senza HTML).
     'testate' => ['testate', 'index'],          // Elenco delle testate ospitate dalla piattaforma.
     'politica' => ['politica', 'index'],        // Politica: partiti, candidati ed eletti.
     'partito' => ['politica', 'partito'],       // Scheda di un partito.
@@ -22,6 +23,7 @@ return [
     'login' => ['account', 'accedi'],           // Accesso dei lettori (login).
     'registrazione' => ['account', 'registrati'],// Iscrizione dei lettori.
     'password' => ['account', 'password'],      // Password dimenticata e scelta della nuova password.
+    'social' => ['social', 'ritorno'],          // Ritorno da Google, Microsoft, Apple o Facebook dopo l'accesso.
     'account' => ['account', 'index'],          // Account del lettore: iscrizioni, abbonamenti, donazioni, eventi.
     'sostieni' => ['sostieni', 'index'],        // Sostieni una testata o un politico: segui, dona, abbonati.
     'grazie' => ['sostieni', 'grazie'],         // Ritorno da Stripe dopo un pagamento riuscito.

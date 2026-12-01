@@ -43,7 +43,7 @@ final class Backup
     /** Cartelle di file da salvare insieme al database: [nome nel backup => percorso]. */
     private static function cartelleFile(): array
     {
-        return ['atlante' => RADICE . '/storage/atlante', 'loghi' => dirname(RADICE, 2) . '/storage'];
+        return ['atlante' => RADICE . '/storage/atlante', 'loghi' => dirname(RADICE, 2) . '/storage', 'copertine' => dirname(RADICE, 2) . '/storage/copertine'];
     }
 
     private static function temporanea(): string
@@ -184,7 +184,7 @@ final class Backup
             $tar = new PharData("$tmp/backup.tar");
             $tar->addFile("$tmp/database.sql", 'database.sql');
             foreach (self::cartelleFile() as $nome => $cartella) {
-                foreach (glob($cartella . '/*.bin') ?: [] as $file) {
+                foreach (glob($cartella . '/*.{bin,jpg,png,webp}', GLOB_BRACE) ?: [] as $file) {
                     $tar->addFile($file, $nome . '/' . basename($file));
                     $manifest['file']++;
                 }
@@ -261,11 +261,11 @@ final class Backup
             );
             // I file attuali non si cancellano: vengono messi da parte con la data, poi si copiano quelli del backup.
             foreach (self::cartelleFile() as $nome => $cartella) {
-                $salvati = glob("$tmp/contenuto/$nome/*.bin") ?: [];
+                $salvati = glob("$tmp/contenuto/$nome/*.{bin,jpg,png,webp}", GLOB_BRACE) ?: [];
                 if (!is_dir($cartella) && $salvati !== []) {
                     mkdir($cartella, 0700, true);
                 }
-                $precedenti = glob($cartella . '/*.bin') ?: [];
+                $precedenti = glob($cartella . '/*.{bin,jpg,png,webp}', GLOB_BRACE) ?: [];
                 if ($precedenti !== []) {
                     $daParte = $cartella . '/prima-del-ripristino-' . gmdate('Ymd-His');
                     mkdir($daParte, 0700);

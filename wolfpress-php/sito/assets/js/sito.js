@@ -1,8 +1,25 @@
 /*
  * Il Torrente · sito pubblico
- * Unico comportamento: i due filtri della tabella "Scegli un modello".
- * Senza JavaScript la tabella resta completa e tutti i link funzionano.
+ * Due comportamenti: il pulsante "Copia link" degli articoli e i due filtri della
+ * tabella "Scegli un modello". Senza JavaScript tutto il resto funziona lo stesso.
  */
+(() => {
+  'use strict';
+
+  // "Copia link": il pulsante compare solo se il browser sa copiare negli appunti.
+  const copia = document.querySelector('[data-copia]');
+  if (!copia || !navigator.clipboard) return;
+  copia.hidden = false;
+  copia.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(copia.dataset.copia);
+      copia.querySelector('span').textContent = 'Link copiato';
+    } catch {
+      copia.querySelector('span').textContent = 'Copia non riuscita';
+    }
+  });
+})();
+
 (() => {
   'use strict';
 

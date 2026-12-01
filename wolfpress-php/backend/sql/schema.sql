@@ -53,6 +53,20 @@ CREATE TABLE generalita (
   KEY ix_generalita_tipo_stato (tipo, stato)
 ) ENGINE=InnoDB;
 
+-- Accesso con un account esterno (Google, Microsoft, Apple, Facebook): un lettore
+-- può collegarne più d'uno. "soggetto" è l'identificativo stabile dato dal fornitore.
+CREATE TABLE identita_social (
+  id             BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  generalita_id  BIGINT UNSIGNED NOT NULL,
+  fornitore      ENUM('google','microsoft','apple','facebook') NOT NULL,
+  soggetto       VARCHAR(255) NOT NULL,
+  creato_il      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_identita_social (fornitore, soggetto),
+  UNIQUE KEY uq_identita_social_account (generalita_id, fornitore),
+  CONSTRAINT fk_identita_social_generalita FOREIGN KEY (generalita_id) REFERENCES generalita (id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
 -- Lettori registrati del sito pubblico.
 CREATE TABLE `user` (
   id             BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -276,6 +290,8 @@ CREATE TABLE articoli_giornali (
   -- nome mostrato come autore quando l'articolo non è di un giornalista (es. scritto dall'editore)
   firma           VARCHAR(160) NULL,
   letture         INT UNSIGNED NOT NULL DEFAULT 0,
+  -- immagine di copertina: nome del file in storage/copertine (NULL = copertina disegnata dal sito)
+  copertina       VARCHAR(80) NULL,
   titolo          VARCHAR(220) NOT NULL,
   slug            VARCHAR(240) NOT NULL,
   sezione         VARCHAR(120) NULL,

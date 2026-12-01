@@ -15,7 +15,13 @@ require __DIR__ . '/menu.php';
 
 <div class="row">
     <div class="col-lg-8">
-        <form class="wp-scheda" method="post" action="<?= e(url('account/registra')) ?>">
+        <div class="wp-scheda">
+        <?php if ($social): ?>
+            <?php View::parziale('social', ['social' => $social]); ?>
+            <p class="form-text">Continuando con uno di questi account accetti l'<a href="<?= e(url('pagine/privacy')) ?>" target="_blank" rel="noopener">informativa sulla privacy</a>. Riceviamo solo nome ed email: nessuna password, nessun contatto, nessun post.</p>
+            <p class="wp-oppure"><span>oppure con email e password</span></p>
+        <?php endif; ?>
+        <form method="post" action="<?= e(url('account/registra')) ?>">
             <?= Csrf::campo() ?>
             <div class="row g-3">
                 <div class="col-md-6">
@@ -55,6 +61,7 @@ require __DIR__ . '/menu.php';
                 <a href="<?= e(url('account')) ?>">Ho già un account</a>
             </div>
         </form>
+        </div>
     </div>
 </div>
 <?php require __DIR__ . '/footer.php'; ?>

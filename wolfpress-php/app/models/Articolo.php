@@ -11,7 +11,7 @@ final class Articolo
 
     private const STATI_DB = ['bozza' => 'Bozza', 'in_revisione' => 'In revisione', 'pubblicato' => 'Pubblicato', 'archiviato' => 'Bozza'];
 
-    private const SELEZIONE = "SELECT a.id, a.slug, a.titolo, a.sezione, a.sommario, a.corpo, a.stato, a.letture, a.giornalista_id,
+    private const SELEZIONE = "SELECT a.id, a.slug, a.titolo, a.sezione, a.sommario, a.corpo, a.stato, a.letture, a.copertina, a.giornalista_id,
             a.pubblicato_il, a.creato_il, j.slug AS testata,
             COALESCE(NULLIF(TRIM(CONCAT(g.nome, ' ', COALESCE(g.cognome, ''))), ''), a.firma, j.nome) AS autore
         FROM articoli_giornali a
@@ -36,6 +36,8 @@ final class Articolo
             'corpo' => $r['corpo'],
             'stato' => self::STATI_DB[$r['stato']],
             'letture' => (int) $r['letture'],
+            'copertina' => (string) $r['copertina'],
+            'minuti' => max(1, (int) round(str_word_count(strip_tags((string) $r['corpo'])) / 200)),
         ];
     }
 
@@ -170,8 +172,78 @@ final class Articolo
         self::$pubblicati = null;
     }
 
+    // ------------------------------------------------------------
+    // Immagine di copertina (file in storage/copertine, serviti da sito/copertina.php)
+    // ------------------------------------------------------------
+
+    public const COPERTINA_MASSIMO = 4194304; // 4 MB
+    private const COPERTINA_TIPI = [IMAGETYPE_PNG => 'png', IMAGETYPE_JPEG => 'jpg', IMAGETYPE_WEBP => 'webp'];
+
+    /** Percorso del file di una copertina, oppure '' se il nome non è valido o il file manca. */
+    public static function fileCopertina(string $nome): string
+    {
+        $file = WP_STORAGE . '/copertine/' . $nome;
+        return preg_match('/^[0-9]+-[a-f0-9]{12}\.(jpg|png|webp)$/', $nome) === 1 && is_file($file) ? $file : '';
+    }
+
+    /**
+     * Salva come copertina il file caricato dal modulo ($_FILES['copertina']).
+     * Restituisce '' se è andato tutto bene (anche quando non è stato scelto alcun file), altrimenti l'errore da mostrare.
+     */
+    public static function caricaCopertina(string $id, ?array $file): string
+    {
+        if (!is_array($file) || ($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
+            return '';
+        }
+        if ($file['error'] !== UPLOAD_ERR_OK || $file['size'] > self::COPERTINA_MASSIMO || !is_uploaded_file($file['tmp_name'])) {
+            return 'L\'immagine di copertina non è stata caricata: deve pesare al massimo 4 MB.';
+        }
+        // Si controlla il contenuto reale del file, non il nome o l'estensione.
+        $info = @getimagesize($file['tmp_name']);
+        if ($info === false || !isset(self::COPERTINA_TIPI[$info[2]]) || $info[0] < 200 || $info[0] > 8000 || $info[1] > 8000) {
+            return 'L\'immagine di copertina deve essere PNG, JPEG o WebP, larga almeno 200 pixel.';
+        }
+        $cartella = WP_STORAGE . '/copertine';
+        if (!is_dir($cartella) && !@mkdir($cartella, 0775, true)) {
+            return 'Impossibile salvare l\'immagine: controlla i permessi della cartella storage/.';
+        }
+        $estensione = self::COPERTINA_TIPI[$info[2]];
+        $nome = (int) $id . '-' . bin2hex(random_bytes(6));
+
+        // Con la libreria GD l'immagine viene ridisegnata: al massimo 1600 pixel di lato, in JPEG,
+        // e senza i dati nascosti della fotocamera (posizione, modello). Senza GD si salva il file così com'è.
+        $salvata = false;
+        if (function_exists('imagecreatefromstring') && ($origine = @imagecreatefromstring((string) file_get_contents($file['tmp_name']))) !== false) {
+            $scala = min(1, 1600 / max($info[0], $info[1]));
+            $larga = max(1, (int) round($info[0] * $scala));
+            $alta = max(1, (int) round($info[1] * $scala));
+            $tela = imagecreatetruecolor($larga, $alta);
+            imagefill($tela, 0, 0, (int) imagecolorallocate($tela, 255, 255, 255));
+            imagecopyresampled($tela, $origine, 0, 0, 0, 0, $larga, $alta, $info[0], $info[1]);
+            $estensione = 'jpg';
+            $salvata = imagejpeg($tela, "$cartella/$nome.jpg", 84);
+        }
+        if (!$salvata && !@move_uploaded_file($file['tmp_name'], "$cartella/$nome.$estensione")) {
+            return 'Impossibile salvare l\'immagine: controlla i permessi della cartella storage/.';
+        }
+        self::impostaCopertina($id, "$nome.$estensione");
+        return '';
+    }
+
+    /** Registra la nuova copertina (o la toglie, con '') ed elimina il file precedente. */
+    public static function impostaCopertina(string $id, string $nome): void
+    {
+        $vecchia = self::fileCopertina((string) Database::valore('SELECT copertina FROM articoli_giornali WHERE id = ?', [(int) $id]));
+        Database::esegui('UPDATE articoli_giornali SET copertina = ? WHERE id = ?', [$nome !== '' ? $nome : null, (int) $id]);
+        if ($vecchia !== '') {
+            @unlink($vecchia);
+        }
+        self::$pubblicati = null;
+    }
+
     public static function elimina(string $id): void
     {
+        self::impostaCopertina($id, '');
         Database::esegui('DELETE FROM articoli_giornali WHERE id = ?', [(int) $id]);
         self::$pubblicati = null;
     }

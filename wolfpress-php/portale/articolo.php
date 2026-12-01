@@ -31,7 +31,7 @@ $indietro = $editore ? url('cliente', [], 'articoli') : url('articoli');
 
 <div class="row g-3 align-items-start">
     <div class="col-xl-8">
-        <form class="wp-scheda" method="post" action="<?= e(url('articoli/salva')) ?>">
+        <form class="wp-scheda" method="post" action="<?= e(url('articoli/salva')) ?>" enctype="multipart/form-data">
             <?= Csrf::campo() ?>
             <input type="hidden" name="id" value="<?= e($articolo['id']) ?>">
 
@@ -59,6 +59,20 @@ $indietro = $editore ? url('cliente', [], 'articoli') : url('articoli');
                         <label class="form-label" for="corpo">Testo</label>
                         <textarea class="form-control" id="corpo" name="corpo" rows="12" maxlength="12000"><?= e($articolo['corpo']) ?></textarea>
                         <p class="form-text mb-0">Lascia una riga vuota per iniziare un nuovo paragrafo.</p>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label" for="copertina">Immagine di copertina</label>
+                        <?php if ($articolo['copertina'] !== ''): ?>
+                            <div class="d-flex flex-wrap align-items-center gap-3 mb-2">
+                                <img src="<?= e(url_sito('media/copertina', ['f' => $articolo['copertina']])) ?>" alt="Copertina attuale" width="160" class="rounded">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="togli_copertina" name="togli_copertina" value="1">
+                                    <label class="form-check-label" for="togli_copertina">Togli questa immagine</label>
+                                </div>
+                            </div>
+                        <?php endif; ?>
+                        <input class="form-control" type="file" id="copertina" name="copertina" accept="image/png,image/jpeg,image/webp">
+                        <p class="form-text mb-0">PNG, JPEG o WebP, al massimo 4 MB, meglio se orizzontale (16:9). Compare in home, negli elenchi e in cima all'articolo. Senza immagine il sito disegna una copertina con il colore della sezione.</p>
                     </div>
                     <div class="col-md-5">
                         <label class="form-label" for="stato">Stato</label>

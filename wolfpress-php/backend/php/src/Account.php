@@ -273,14 +273,33 @@ final class Account
             [$nuovoHash, $account['id']]
         );
 
+        $account['password_hash'] = $nuovoHash;
+        return self::apriSessione($account, false);
+    }
+
+    /**
+     * Apre la sessione per un account già riconosciuto (password corretta, oppure
+     * identità confermata da un fornitore esterno: vedi Social).
+     */
+    public static function apriSessione(array $account, bool $segnaAccesso = true): array
+    {
+        if ($segnaAccesso) {
+            Database::esegui('UPDATE generalita SET accessi_falliti = 0, bloccato_fino = NULL, ultimo_accesso_il = NOW(), avviso_inattivita_il = NULL WHERE id = ?', [$account['id']]);
+        }
         session_regenerate_id(true);          // contro la "session fixation"
         $_SESSION = [
             'gid' => (int) $account['id'],
-            'pv' => self::versionePassword($nuovoHash),
+            'pv' => self::versionePassword((string) $account['password_hash']),
             'attivita' => time(),
         ];
         self::$corrente = null;
         return self::pubblico(self::corrente());
+    }
+
+    /** Token per il link di conferma dell'email (lo usa anche Social). Va chiamato dentro una transazione. */
+    public static function nuovoTokenVerifica(int $generalitaId): string
+    {
+        return self::creaToken($generalitaId, 'verifica', 24 * 60);
     }
 
     public static function esci(): void

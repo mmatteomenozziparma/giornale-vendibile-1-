@@ -7,6 +7,8 @@
  *   2. in backend/php/.env: MAIL_DRIVER=log, STRIPE_API_BASE=http://127.0.0.1:8092,
  *      STRIPE_SEGRETO_WEBHOOK=whsec_prova, PORTALE_URL=http://127.0.0.1:8080/portale,
  *      SITO_URL=http://127.0.0.1:8080/sito
+ *      per l'accesso social: SOCIAL_BASE_PROVA=http://127.0.0.1:8093 e, per google, microsoft e facebook,
+ *      SOCIAL_<NOME>_ID=prova-<nome> e SOCIAL_<NOME>_SEGRETO=segreto (senza, quella parte della prova fallisce)
  *   3. PASSWORD_DEMO=Password-demo-2026 php bin/importa-demo.php
  *   4. php tests/prova.php
  *
@@ -27,7 +29,8 @@ $tubi = [];
 $ambiente = ['NO_PROXY' => '127.0.0.1', 'no_proxy' => '127.0.0.1'] + getenv();
 $server = proc_open([PHP_BINARY, '-d', 'log_errors=1', '-S', '127.0.0.1:8080', 'router.php'], [1 => ['file', '/dev/null', 'w'], 2 => ['file', $registroServer, 'w']], $tubi, $radice, $ambiente);
 $stripe = proc_open([PHP_BINARY, '-S', '127.0.0.1:8092', "$backend/tests/finta-stripe.php"], [1 => ['file', '/dev/null', 'w'], 2 => ['file', '/dev/null', 'w']], $tubi);
-register_shutdown_function(static function () use ($server, $stripe) { proc_terminate($server); proc_terminate($stripe); });
+$social = proc_open([PHP_BINARY, '-S', '127.0.0.1:8093', "$backend/tests/finto-social.php"], [1 => ['file', '/dev/null', 'w'], 2 => ['file', '/dev/null', 'w']], $tubi);
+register_shutdown_function(static function () use ($server, $stripe, $social) { proc_terminate($server); proc_terminate($stripe); proc_terminate($social); });
 usleep(700000);
 
 require "$backend/src/bootstrap.php";
@@ -186,6 +189,32 @@ echo "== Redazione ==\n";
 $html = $editore->post('portale/index.php?r=articoli/nuovo', 'portale/index.php?r=articoli/salva', ['id' => '', 'titolo' => "Articolo di prova $s", 'sezione' => 'Attualità', 'sommario' => 'Sommario.', 'corpo' => 'Testo di prova.', 'stato' => 'Pubblicato']);
 verifica('editore pubblica un articolo', str_contains($html, 'Articolo pubblicato'), $html);
 verifica('l\'articolo compare sul sito', str_contains($visitatore->get('sito/index.php?r=notizie'), "Articolo di prova $s"));
+// Immagine di copertina: caricata dal portale, ridisegnata e servita dal sito.
+$idProva = (string) Database::valore('SELECT id FROM articoli_giornali WHERE titolo = ?', ["Articolo di prova $s"]);
+$campiProva = ['id' => $idProva, 'titolo' => "Articolo di prova $s", 'sezione' => 'Attualità', 'sommario' => 'Sommario.', 'corpo' => 'Testo di prova.', 'stato' => 'Pubblicato'];
+$foto = tempnam(sys_get_temp_dir(), 'wp') . '.png';
+$tela = imagecreatetruecolor(640, 360);
+imagefill($tela, 0, 0, imagecolorallocate($tela, 20, 80, 160));
+imagepng($tela, $foto);
+preg_match('/name="_csrf" value="([a-f0-9]{64})"/', $editore->get("portale/index.php?r=articoli/modifica&id=$idProva"), $m);
+$html = $editore->chiama('portale/index.php?r=articoli/salva', ['_csrf' => $m[1] ?? '', 'copertina' => new CURLFile($foto, 'image/png', 'foto.png')] + $campiProva, true, [], null, true);
+$copertina = (string) Database::valore('SELECT copertina FROM articoli_giornali WHERE id = ?', [$idProva]);
+$immagine = $visitatore->get("sito/copertina.php?f=$copertina");
+verifica('copertina caricata dal portale e servita dal sito come JPEG', preg_match('/^\d+-[a-f0-9]{12}\.jpg$/', $copertina) === 1 && $visitatore->stato === 200 && str_contains($visitatore->intestazioni, 'image/jpeg') && str_starts_with($immagine, "\xFF\xD8"), $html);
+verifica('la copertina compare in home e nell\'articolo', str_contains($visitatore->get('sito/index.php'), "copertina.php?f=$copertina") && str_contains($visitatore->get('sito/index.php?r=notizie/articolo&slug=articolo-di-prova-' . $s), "copertina.php?f=$copertina"));
+file_put_contents($foto, '<?php echo 1;');
+preg_match('/name="_csrf" value="([a-f0-9]{64})"/', $editore->get("portale/index.php?r=articoli/modifica&id=$idProva"), $m);
+$html = $editore->chiama('portale/index.php?r=articoli/salva', ['_csrf' => $m[1] ?? '', 'copertina' => new CURLFile($foto, 'image/png', 'foto.png')] + $campiProva, true, [], null, true);
+verifica('un file che non è un\'immagine viene rifiutato e la copertina resta', str_contains($html, 'deve essere PNG, JPEG o WebP') && Database::valore('SELECT copertina FROM articoli_giornali WHERE id = ?', [$idProva]) === $copertina, $html);
+$visitatore->get('sito/copertina.php?f=../../backend/php/.env');
+verifica('copertina.php non serve altri file', $visitatore->stato === 404);
+preg_match('/name="_csrf" value="([a-f0-9]{64})"/', $editore->get("portale/index.php?r=articoli/modifica&id=$idProva"), $m);
+$editore->chiama('portale/index.php?r=articoli/salva', ['_csrf' => $m[1] ?? '', 'togli_copertina' => '1'] + $campiProva, true);
+$visitatore->get("sito/copertina.php?f=$copertina");
+verifica('copertina tolta: il file sparisce', Database::valore('SELECT copertina FROM articoli_giornali WHERE id = ?', [$idProva]) === null && $visitatore->stato === 404);
+@unlink($foto);
+$html = $visitatore->get('sito/index.php?r=notizie/articolo&slug=la-settimana-in-cinque-notizie');
+verifica('pagina articolo: condivisione, tempo di lettura, «Leggi anche» e colonna laterale', str_contains($html, 'data-condividi') && str_contains($html, 'min di lettura') && str_contains($html, 'Leggi anche') && str_contains($html, 'I più letti'), $html);
 $html = $editore->post('portale/index.php?r=editore/nuovo', 'portale/index.php?r=editore/salva', ['id' => '', 'nome' => 'Sara Bianchi', 'email' => "sara$s@prova.example", 'ruolo' => 'Giornalista', 'sezione' => 'Cultura', 'stato' => 'Attivo', 'bio' => '']);
 verifica('editore crea un giornalista (email di invito)', str_contains($html, 'riceverà un') && ultimoLink('nuova-password') !== '', $html);
 verifica('email del giornalista cifrata nel database', (int) Database::valore("SELECT COUNT(*) FROM generalita WHERE email_cifrata LIKE '%prova.example%'") === 0);
@@ -540,6 +569,76 @@ verifica('mandato revocato: accesso tolto subito', $politico->stato === 404);
 $html = $tecnico->get($base);
 verifica('registro delle operazioni visibile allo staff', str_contains($html, 'Registro delle operazioni') && str_contains($html, 'scaricamento') && (int) Database::valore('SELECT COUNT(*) FROM audit_atlante WHERE cliente_id = ?', [$idCliente]) > 15, $html);
 
+echo "== Accesso con Google, Microsoft, Facebook (finto fornitore) ==\n";
+/** Sceglie la persona che il finto fornitore restituirà, poi fa il giro completo: partenza, fornitore, ritorno. */
+function accessoSocial(Browser $b, string $fornitore, array $persona, ?string $stateFalso = null): string
+{
+    global $backend;
+    file_put_contents("$backend/storage/finto-social.json", json_encode($persona));
+    $b->get("sito/social.php?azione=avvia&fornitore=$fornitore", false);
+    preg_match('/^Location: (\S+)/mi', $b->intestazioni, $m);
+    parse_str((string) parse_url($m[1] ?? '', PHP_URL_QUERY), $q);
+    $codice = rtrim(strtr(base64_encode(json_encode(['nonce' => $q['nonce'] ?? ''])), '+/', '-_'), '=');
+    return $b->get('sito/social.php?' . http_build_query(['code' => $codice, 'state' => $stateFalso ?? ($q['state'] ?? '')]));
+}
+$html = $visitatore->get('sito/index.php?r=account/accedi');
+verifica('pagina di accesso con i pulsanti dei fornitori configurati', str_contains($html, 'Continua con Google') && str_contains($html, 'Continua con Microsoft') && str_contains($html, 'Continua con Facebook'), $html);
+verifica('anche la registrazione ha i pulsanti', str_contains($visitatore->get('sito/index.php?r=account/registrati'), 'Continua con Google'));
+$mario = new Browser();
+$mario->get('sito/social.php?azione=avvia&fornitore=google', false);
+verifica('la partenza porta dal fornitore con state, nonce e PKCE', $mario->stato === 303 && preg_match('#^Location: http://127\.0\.0\.1:8093/google/autorizza\?.*state=[a-f0-9]{48}.*nonce=[a-f0-9]{32}.*code_challenge=#mi', $mario->intestazioni) === 1, $mario->intestazioni);
+$google = ['sub' => "g-$s", 'email' => "mario$s@social.example", 'email_verified' => true, 'given_name' => 'Mario', 'family_name' => "Bianchi$s"];
+$html = accessoSocial($mario, 'google', $google, str_repeat('0', 48));
+verifica('ritorno con state falso rifiutato', str_contains($html, 'non è partita da questo sito') && Database::valore('SELECT COUNT(*) FROM identita_social') === 0, $html);
+$html = accessoSocial($mario, 'google', $google);
+$idMario = Database::valore("SELECT g.id FROM generalita g JOIN identita_social i ON i.generalita_id = g.id WHERE i.fornitore = 'google' AND i.soggetto = ?", ["g-$s"]);
+verifica('primo accesso con Google: account di lettore creato, già attivo e collegato', str_contains($html, 'Accesso effettuato con Google') && str_contains($html, "Mario Bianchi$s")
+    && Database::valore("SELECT CONCAT(tipo, stato, password_hash IS NULL, email_verificata_il IS NOT NULL) FROM generalita WHERE id = ?", [$idMario]) === 'userattivo11', $html);
+$mario->post('sito/index.php?r=account', 'sito/index.php?r=account/esci', []);
+$html = accessoSocial($mario, 'google', ['email' => "altro$s@social.example"] + $google);
+verifica('secondo accesso: stessa identità, stesso account, nessun doppione', str_contains($html, "Mario Bianchi$s") && (int) Database::valore('SELECT COUNT(*) FROM identita_social WHERE generalita_id = ?', [$idMario]) === 1
+    && Database::valore('SELECT 1 FROM generalita WHERE email_hash = ?', [Cifratura::indiceEmail("altro$s@social.example")]) === null, $html);
+$html = accessoSocial($mario, 'facebook', ['sub' => "f-$s", 'email' => "mario.fb$s@social.example", 'given_name' => 'Mario', 'family_name' => 'B']);
+verifica('da collegato si aggiunge un secondo metodo (Facebook)', str_contains($html, 'Ora puoi accedere anche con Facebook') && str_contains($html, 'Scollega') && (int) Database::valore('SELECT COUNT(*) FROM identita_social WHERE generalita_id = ?', [$idMario]) === 2, $html);
+$html = $mario->post('sito/index.php?r=account', 'sito/index.php?r=social/scollega', ['fornitore' => 'facebook']);
+verifica('un metodo si può scollegare', str_contains($html, 'Accesso con Facebook scollegato') && (int) Database::valore('SELECT COUNT(*) FROM identita_social WHERE generalita_id = ?', [$idMario]) === 1, $html);
+$html = $mario->post('sito/index.php?r=account', 'sito/index.php?r=social/scollega', ['fornitore' => 'google']);
+verifica('ma non l\'unico modo di entrare, se manca la password', str_contains($html, 'unico modo di accedere') && (int) Database::valore('SELECT COUNT(*) FROM identita_social WHERE generalita_id = ?', [$idMario]) === 1, $html);
+$dati = json_decode($mario->post('sito/index.php?r=account', 'sito/index.php?r=account/scarica-dati', []), true);
+verifica('«Scarica i miei dati» elenca i metodi collegati', ($dati['accessi_con_account_esterni'][0]['fornitore'] ?? '') === 'google', $dati);
+
+// Email non garantita dal fornitore: mai collegare un account esistente, e per uno nuovo serve la conferma.
+$furbo = new Browser();
+$html = accessoSocial($furbo, 'facebook', ['sub' => "f-furbo-$s", 'email' => "mario$s@social.example", 'given_name' => 'Finto', 'family_name' => 'Mario']);
+verifica('email non verificata dal fornitore: l\'account esistente NON viene aperto', str_contains($html, 'Esiste già un account con questa email') && !str_contains($html, "Mario Bianchi$s")
+    && Database::valore('SELECT 1 FROM identita_social WHERE soggetto = ?', ["f-furbo-$s"]) === null, $html);
+$html = accessoSocial($furbo, 'microsoft', ['sub' => "m-furbo-$s", 'email' => 'laura.monti@iltorrente.example', 'tid' => 'tenant-di-lavoro', 'given_name' => 'Finta', 'family_name' => 'Laura']);
+verifica('Microsoft di lavoro con l\'email di un editore: rifiutato', str_contains($html, 'con email e password, dal portale') && Database::valore('SELECT 1 FROM identita_social WHERE soggetto = ?', ["m-furbo-$s"]) === null, $html);
+$html = accessoSocial($furbo, 'google', ['sub' => "g-furbo-$s", 'email' => 'laura.monti@iltorrente.example', 'email_verified' => true, 'given_name' => 'Laura', 'family_name' => 'Monti']);
+verifica('gli account del portale non si aprono con un account esterno', str_contains($html, 'con email e password, dal portale') && Database::valore('SELECT 1 FROM identita_social WHERE soggetto = ?', ["g-furbo-$s"]) === null, $html);
+$nuova = new Browser();
+$html = accessoSocial($nuova, 'facebook', ['sub' => "f-nuova-$s", 'email' => "nuova$s@social.example", 'given_name' => 'Nuova', 'family_name' => "Verdi$s"]);
+verifica('nuovo account con email non garantita: resta da confermare', str_contains($html, 'Ci siamo quasi') && !str_contains($html, "Nuova Verdi$s")
+    && Database::valore('SELECT stato FROM generalita WHERE email_hash = ?', [Cifratura::indiceEmail("nuova$s@social.example")]) === 'da_verificare', $html);
+verifica('finché non conferma non entra', str_contains(accessoSocial($nuova, 'facebook', ['sub' => "f-nuova-$s", 'email' => "nuova$s@social.example"]), 'Conferma prima il tuo indirizzo email'));
+$nuova->get(ultimoLink('verifica'));
+verifica('dopo il link di conferma entra con Facebook', str_contains(accessoSocial($nuova, 'facebook', ['sub' => "f-nuova-$s", 'email' => "nuova$s@social.example"]), "Nuova Verdi$s"));
+
+// Registrazione mai confermata con l'email di un altro: quando il vero titolare entra con Google la vecchia password decade.
+$vittima = "vittima$s@social.example";
+(new Browser())->post('sito/index.php?r=account/registrati', 'sito/index.php?r=account/registra', ['nome' => 'Intruso', 'cognome' => 'X', 'email' => $vittima, 'password' => PW, 'password2' => PW, 'privacy' => '1']);
+$vera = new Browser();
+$html = accessoSocial($vera, 'google', ['sub' => "g-vittima-$s", 'email' => $vittima, 'email_verified' => true, 'given_name' => 'Vera', 'family_name' => 'Titolare']);
+verifica('account mai confermato + Google verificato: attivato e password azzerata', str_contains($html, 'Accesso effettuato con Google')
+    && Database::valore('SELECT CONCAT(stato, password_hash IS NULL) FROM generalita WHERE email_hash = ?', [Cifratura::indiceEmail($vittima)]) === 'attivo1', $html);
+verifica('la password scelta dall\'intruso non funziona', str_contains((new Browser())->entra('sito', $vittima, PW), 'Email o password non corretti'));
+$html = $vera->post('sito/index.php?r=account', 'sito/index.php?r=account/elimina', ['password' => 'ELIMINA', 'conferma' => '1']);
+verifica('chi non ha password cancella l\'account scrivendo ELIMINA', str_contains($html, 'Il tuo account è stato cancellato') && Database::valore('SELECT 1 FROM identita_social WHERE soggetto = ?', ["g-vittima-$s"]) === null, $html);
+$ritorno = new Browser();
+$ritorno->chiama('sito/social.php', ['code' => 'abc', 'state' => 'def'], false);
+verifica('ritorno in POST (Apple): nessun cookie nuovo, si riparte in GET', $ritorno->stato === 303 && !str_contains(strtolower($ritorno->intestazioni), 'set-cookie') && str_contains($ritorno->intestazioni, 'social.php?code=abc&state=def'), $ritorno->intestazioni);
+@unlink("$backend/storage/finto-social.json");
+
 echo "== Menu per contesto ==\n";
 $html = $tecnico->get('portale/index.php?r=tecnico');
 verifica('portale, tecnico: contesto della piattaforma con le tre schede', str_contains($html, 'wp-contesto-wolfpress') && str_contains($html, 'Piattaforma del fornitore') && substr_count($html, 'Contesti del portale') === 1 && str_contains($html, '>Atlante Civico</a>') && str_contains($html, '>Giornali</a>'), $html);
@@ -577,7 +676,7 @@ verifica('non contiene la password né dati di altre persone', !str_contains($js
 $json = $politico->post('portale/index.php?r=dati', 'portale/index.php?r=dati/scarica', []);
 $suoi = json_decode($json, true);
 verifica('politico: il file contiene profilo, articoli (anche la bozza) ed eventi organizzati', ($suoi['account']['tipo'] ?? '') === 'politico' && count($suoi['articoli'] ?? []) === 2 && count($suoi['eventi_organizzati'] ?? []) >= 1 && isset($suoi['mandati_atlante_civico'][0]), $suoi);
-verifica('ogni esportazione è registrata', (int) Database::valore("SELECT COUNT(*) FROM registro_privacy WHERE azione = 'esportazione'") === 2);
+verifica('ogni esportazione è registrata', (int) Database::valore("SELECT COUNT(*) FROM registro_privacy WHERE azione = 'esportazione'") === 3);   // due qui, una nella prova dell'accesso social
 (new Browser())->get('sito/index.php?r=account/scarica-dati');
 $html = $editore->get('portale/index.php?r=dati');
 verifica('portale: pagina «I miei dati»; un editore non ha la cancellazione automatica', $editore->stato === 200 && str_contains($html, 'Scarica i miei dati') && str_contains($html, 'scrivi all\'assistenza'), $html);
@@ -625,7 +724,7 @@ verifica('abbonamento disdetto, iscrizioni e partecipazioni cancellate', Databas
     && (int) Database::valore('SELECT COUNT(*) FROM iscrizioni WHERE user_id = ?', [$uidLia]) === 0 && (int) Database::valore('SELECT COUNT(*) FROM eventi_partecipanti WHERE user_id = ?', [$uidLia]) === 0);
 verifica('la donazione pagata resta, ma senza legame con la persona', (int) Database::valore("SELECT COUNT(*) FROM donazioni WHERE id = ? AND user_id IS NULL AND messaggio IS NULL AND stato = 'pagata'", [$donazione['id']]) === 1
     && Database::valore('SELECT nome FROM generalita WHERE id = ?', [$gidLia]) === 'Account eliminato');
-verifica('cancellazioni registrate senza dati personali', (int) Database::valore("SELECT COUNT(*) FROM registro_privacy WHERE azione IN ('cancellazione','anonimizzazione')") === 3
+verifica('cancellazioni registrate senza dati personali', (int) Database::valore("SELECT COUNT(*) FROM registro_privacy WHERE azione IN ('cancellazione','anonimizzazione')") === 4
     && (int) Database::valore("SELECT COUNT(*) FROM registro_privacy WHERE dettaglio LIKE '%@%' OR dettaglio LIKE '%Rossi%'") === 0);
 
 echo "== Privacy: scadenze automatiche (bin/manutenzione.php) ==\n";
