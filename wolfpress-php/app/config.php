@@ -1,12 +1,12 @@
 <?php
 /**
- * Configurazione generale di WolfPress (demo).
+ * Configurazione generale de Il Torrente (demo).
  * Modifica questi valori per adattare il progetto.
  */
 return [
     // Nome della piattaforma mostrato nei due front end.
-    'nome' => 'WolfPress',
-    'motto' => 'Notizie, persone, territori',
+    'nome' => 'Il Torrente',
+    'motto' => 'La politica del Parmense, dal Po all\'Appennino',
 
     // Cartella del backend PHP (database, email, Stripe). Lì si trova anche il file .env.
     'backend' => dirname(__DIR__) . '/backend/php',

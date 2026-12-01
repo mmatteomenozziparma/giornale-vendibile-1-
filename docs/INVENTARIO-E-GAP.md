@@ -1,4 +1,4 @@
-# Inventario WolfPress — perimetro fino al 6 novembre 2026
+# Inventario Il Torrente — perimetro fino al 6 novembre 2026
 
 ## Requisiti emersi dalle conversazioni
 
@@ -31,7 +31,7 @@
 - Escape del contenuto dinamico in HTML.
 - API demo locale: mai usare il selettore ruoli come controllo di accesso.
 - I ticket demo non vengono salvati in database: nessuna falsa promessa di persistenza.
-- Nome del prodotto: **WolfPress**, distinto dalle singole testate white-label.
+- Nome del prodotto: **Il Torrente**, distinto dalle singole testate white-label.
 - Indicizzazione disabilitata nella demo e dati editoriali dichiarati fittizi.
 
 ## Provenienza e limiti

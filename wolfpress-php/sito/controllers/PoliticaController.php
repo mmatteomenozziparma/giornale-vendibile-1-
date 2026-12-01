@@ -13,7 +13,7 @@ final class PoliticaController extends SitoController
     public function index(): void
     {
         $this->vista('politica', [
-            'titolo' => 'Politica · WolfPress',
+            'titolo' => 'Politica · ' . config('nome'),
             'partiti' => Partito::tutti(),
             'politici' => Politico::tutti(),
             'notizie' => array_slice(Articolo::filtra('Politica'), 0, 3),
@@ -29,7 +29,7 @@ final class PoliticaController extends SitoController
             return;
         }
         $this->vista('partito', [
-            'titolo' => $partito['nome'] . ' · ' . $partito['sezione'] . ' · WolfPress',
+            'titolo' => $partito['nome'] . ' · ' . $partito['sezione'] . ' · ' . config('nome'),
             'descrizione' => $partito['descrizione'],
             'partito' => $partito,
             'politici' => Politico::perPartito($partito['id']),
@@ -46,7 +46,7 @@ final class PoliticaController extends SitoController
             return;
         }
         $this->vista('politico', [
-            'titolo' => $politico['nome'] . ' · ' . $politico[$tipo]['ruolo'] . ' · WolfPress',
+            'titolo' => $politico['nome'] . ' · ' . $politico[$tipo]['ruolo'] . ' · ' . config('nome'),
             'descrizione' => $politico['bio'],
             'politico' => $politico,
             'tipo' => $tipo,
@@ -65,7 +65,7 @@ final class PoliticaController extends SitoController
             return;
         }
         $this->vista('articolo-politico', [
-            'titolo' => $articolo['titolo'] . ' · WolfPress',
+            'titolo' => $articolo['titolo'] . ' · ' . config('nome'),
             'descrizione' => $articolo['sommario'],
             'articolo' => $articolo,
         ]);

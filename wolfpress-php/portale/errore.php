@@ -8,7 +8,7 @@ require __DIR__ . '/header.php';
 require __DIR__ . '/menu.php';
 ?>
 <section class="wp-intestazione">
-    <span class="wp-occhiello">WolfPress</span>
+    <span class="wp-occhiello"><?= e(config('nome')) ?></span>
     <h1><?= e($titolo) ?></h1>
     <p class="wp-intro"><?= e($messaggio ?? '') ?></p>
 </section>

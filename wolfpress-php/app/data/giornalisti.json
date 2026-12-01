@@ -5,7 +5,7 @@
         "ruolo": "Caporedattore",
         "sezione": "Attualità",
         "stato": "Attivo",
-        "email": "giulia.serra@wolfpress.example",
+        "email": "giulia.serra@iltorrente.example",
         "bio": "Coordina la redazione e cura il riepilogo settimanale delle notizie."
     },
     {
@@ -14,7 +14,7 @@
         "ruolo": "Giornalista",
         "sezione": "Territorio",
         "stato": "Attivo",
-        "email": "andrea.villa@wolfpress.example",
+        "email": "andrea.villa@iltorrente.example",
         "bio": "Segue i quartieri, i servizi locali e le istituzioni del territorio."
     },
     {
@@ -23,7 +23,7 @@
         "ruolo": "Giornalista",
         "sezione": "Cultura",
         "stato": "Attivo",
-        "email": "elena.riva@wolfpress.example",
+        "email": "elena.riva@iltorrente.example",
         "bio": "Racconta mostre, libri e progetti culturali."
     },
     {
@@ -32,7 +32,7 @@
         "ruolo": "Fotogiornalista",
         "sezione": "Eventi",
         "stato": "Sospeso",
-        "email": "luca.fontana@wolfpress.example",
+        "email": "luca.fontana@iltorrente.example",
         "bio": "Fotografa eventi e manifestazioni pubbliche."
     }
 ]

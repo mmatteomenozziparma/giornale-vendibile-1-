@@ -20,7 +20,7 @@ final class GiornalistaController extends PortaleController
         $canale = $this->tra($this->parametro('canale'), $impostazioni['canali'], $impostazioni['canali'][0]);
 
         $this->vista('giornalista', [
-            'titolo' => 'Profilo giornalista · WolfPress',
+            'titolo' => 'Profilo giornalista · ' . config('nome'),
             'giornalista' => $giornalista,
             'portfolio' => Articolo::piuLetti(3, $giornalista['id']),
             'eventi' => Evento::perGiornalista($giornalista['id']),

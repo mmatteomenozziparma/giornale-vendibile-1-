@@ -16,7 +16,7 @@ final class TecnicoController extends PortaleController
     {
         $testate = Testata::tutti();
         $this->vista('tecnico', [
-            'titolo' => 'Infrastruttura · WolfPress',
+            'titolo' => 'Infrastruttura · ' . config('nome'),
             'testate' => $testate,
             'scelta' => $this->testataScelta($testate),
             'operative' => Testata::operative(),
@@ -46,7 +46,7 @@ final class TecnicoController extends PortaleController
         $this->voce = 'personale';
         $operatore = Operatore::trova($this->parametro('id'));
         $this->vista('tecnico-personale', [
-            'titolo' => 'Personale tecnico · WolfPress',
+            'titolo' => 'Personale tecnico · ' . config('nome'),
             'operatori' => Operatore::tutti(),
             'operatore' => $operatore ?? ['id' => '', 'nome' => '', 'ruolo' => Operatore::RUOLI[0], 'turno' => '', 'stato' => 'Attivo', 'email' => ''],
         ]);
@@ -88,7 +88,7 @@ final class TecnicoController extends PortaleController
     {
         $this->voce = 'account';
         $this->vista('tecnico-account', [
-            'titolo' => 'Account da approvare · WolfPress',
+            'titolo' => 'Account da approvare · ' . config('nome'),
             'inAttesa' => Database::righe(
                 "SELECT id, tipo, nome, cognome, creato_il FROM generalita WHERE stato = 'in_approvazione' ORDER BY creato_il"
             ),
@@ -129,7 +129,7 @@ final class TecnicoController extends PortaleController
     {
         $this->voce = 'partiti';
         $this->vista('tecnico-partiti', [
-            'titolo' => 'Partiti · WolfPress',
+            'titolo' => 'Partiti · ' . config('nome'),
             'partiti' => Partito::nomi(),
             'partito' => Partito::scheda($this->parametro('id', 160)) ?? ['id' => '', 'nome' => '', 'sezione' => '', 'descrizione' => '', 'rete_intro' => '', 'rete' => [], 'orari' => '', 'email' => ''],
         ]);
@@ -173,7 +173,7 @@ final class TecnicoController extends PortaleController
         $this->voce = 'clienti';
         $testate = Testata::tutti();
         $this->vista('tecnico-clienti', [
-            'titolo' => 'Clienti e testate · WolfPress',
+            'titolo' => 'Clienti e testate · ' . config('nome'),
             'testate' => $testate,
             'scelta' => $this->testataScelta($testate),
             'nonRisolti' => Ticket::nonRisolti(),
@@ -225,7 +225,7 @@ final class TecnicoController extends PortaleController
         $testate = Testata::tutti();
         $scelta = $this->testataScelta($testate);
         $this->vista('tecnico-referente', [
-            'titolo' => 'Referente cliente · WolfPress',
+            'titolo' => 'Referente cliente · ' . config('nome'),
             'testate' => $testate,
             'scelta' => $scelta,
             'referente' => Operatore::trova((string) ($scelta['referente'] ?? '')),
@@ -240,7 +240,7 @@ final class TecnicoController extends PortaleController
         $this->voce = 'ticket';
         $ticket = Ticket::tutti();
         $this->vista('tecnico-ticket', [
-            'titolo' => 'Ticket di assistenza · WolfPress',
+            'titolo' => 'Ticket di assistenza · ' . config('nome'),
             'ticket' => $ticket,
             'conteggio' => Ticket::conta($ticket),
             'scelto' => $this->ticketScelto($ticket),
@@ -294,7 +294,7 @@ final class TecnicoController extends PortaleController
         $this->voce = 'chat';
         $ticket = Ticket::tutti();
         $this->vista('tecnico-chat', [
-            'titolo' => 'Chat di assistenza · WolfPress',
+            'titolo' => 'Chat di assistenza · ' . config('nome'),
             'ticket' => $ticket,
             'scelto' => $this->ticketScelto($ticket),
         ]);

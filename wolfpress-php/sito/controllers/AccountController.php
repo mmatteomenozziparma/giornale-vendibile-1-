@@ -15,7 +15,7 @@ final class AccountController extends SitoController
         if (Auth::utente() !== null) {
             $this->vai('account');
         }
-        $this->vista('login', ['titolo' => 'Accedi · WolfPress']);
+        $this->vista('login', ['titolo' => 'Accedi · ' . config('nome')]);
     }
 
     /** account.php: riepilogo dell'account collegato. */
@@ -28,7 +28,7 @@ final class AccountController extends SitoController
         $lettore = $utente['ruolo'] === 'user';
         $id = $utente['profilo_id'];
         $this->vista('account', [
-            'titolo' => 'Il tuo account · WolfPress',
+            'titolo' => 'Il tuo account · ' . config('nome'),
             'lettore' => $lettore,
             'mesiNewsletter' => Privacy::giorni('PRIVACY_NEWSLETTER_MESI', 24),
             'mesiInattivita' => Privacy::giorni('PRIVACY_INATTIVITA_MESI', 24),
@@ -67,7 +67,7 @@ final class AccountController extends SitoController
 
     public function registrati(): void
     {
-        $this->vista('registrazione', ['titolo' => 'Registrati · WolfPress']);
+        $this->vista('registrazione', ['titolo' => 'Registrati · ' . config('nome')]);
     }
 
     public function registra(): void
@@ -93,7 +93,7 @@ final class AccountController extends SitoController
 
     public function password(): void
     {
-        $this->vista('password', ['titolo' => 'Password dimenticata · WolfPress', 'token' => '']);
+        $this->vista('password', ['titolo' => 'Password dimenticata · ' . config('nome'), 'token' => '']);
     }
 
     public function richiesta(): void
@@ -111,7 +111,7 @@ final class AccountController extends SitoController
             $this->avviso('Link non valido o scaduto.', 'errore');
             $this->vai('account/password');
         }
-        $this->vista('password', ['titolo' => 'Nuova password · WolfPress', 'token' => $token]);
+        $this->vista('password', ['titolo' => 'Nuova password · ' . config('nome'), 'token' => $token]);
     }
 
     public function salvaPassword(): void

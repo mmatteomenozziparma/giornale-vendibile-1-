@@ -1,7 +1,7 @@
 [
     {
         "id": "T-6438DAB71F",
-        "testata": "wolfpress",
+        "testata": "torrente",
         "oggetto": "Prova console tecnica",
         "priorita": "Normale",
         "stato": "In lavorazione",
@@ -19,7 +19,7 @@
     },
     {
         "id": "T-101",
-        "testata": "wolfpress",
+        "testata": "torrente",
         "oggetto": "Verifica caricamento delle copertine",
         "priorita": "Normale",
         "stato": "Aperto",

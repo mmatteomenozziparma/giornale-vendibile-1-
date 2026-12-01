@@ -13,7 +13,7 @@ if (!function_exists('pagina')) { http_response_code(404); exit; }   // non si a
  * Per aggiungere una voce basta una riga nell'elenco del contesto giusto: [chiave, etichetta, indirizzo]
  */
 $mondi = [
-    'wolfpress' => ['WolfPress', url()],
+    'wolfpress' => [config('nome'), url()],
     'giornale' => ['Giornali', url('testate')],
     'atlante' => ['Atlante Civico', url('politica')],
 ];
@@ -46,7 +46,7 @@ if ($contesto === 'atlante') {
     $cerca = ['notizie', 'Cerca nelle notizie'];
     $striscia = ['Sezioni', array_map(static fn ($nome) => [$nome, url('notizie', ['sezione' => $nome])], $sezioniMenu)];
 } else {
-    $marchio = ['W', config('nome'), config('motto'), url()];
+    $marchio = ['', config('nome'), config('motto'), url()];
     $voci = [
         ['home', 'Home', url()],
         ['notizie', 'Notizie', url('notizie')],
@@ -58,6 +58,9 @@ if ($contesto === 'atlante') {
     $cerca = ['tutto', 'Cerca notizie, politici, partiti'];
     $striscia = ['Sezioni', array_map(static fn ($nome) => [$nome, url('notizie', ['sezione' => $nome])], $sezioniMenu)];
 }
+
+// Data di oggi per la manchette: "martedì 1 dicembre 2026".
+$oggi = ['domenica', 'lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato'][(int) date('w')] . ' ' . data_it(date('Y-m-d'));
 ?>
 <div class="wp-mondi">
     <nav class="container" aria-label="Aree del sito">
@@ -71,22 +74,29 @@ if ($contesto === 'atlante') {
 </div>
 
 <header class="wp-testata wp-contesto-<?= e($contesto) ?>">
-    <nav class="navbar navbar-expand-lg container" aria-label="Menu di <?= e($marchio[1]) ?>">
+    <!-- Manchette: data, nome al centro come la testata di un quotidiano, azioni -->
+    <div class="container wp-manchette">
+        <p class="wp-manchette-data">
+            <time datetime="<?= e(date('Y-m-d')) ?>"><?= e($oggi) ?></time>
+            <span>Parma e provincia</span>
+        </p>
         <a class="wp-logo" href="<?= e($marchio[3]) ?>" aria-label="<?= e($marchio[1]) ?>, pagina iniziale">
-            <span class="wp-logo-segno" aria-hidden="true"><?= e($marchio[0]) ?></span>
-            <span>
-                <strong><?= e($marchio[1]) ?></strong>
-                <small><?= e($marchio[2]) ?></small>
-            </span>
+            <strong><?= e($marchio[1]) ?></strong>
+            <small><?= e($marchio[2]) ?></small>
         </a>
+        <p class="wp-manchette-azioni">
+            <a class="btn btn-wp-bordo btn-sm" href="<?= e(url('testate')) ?>">Segui o sostieni</a>
+        </p>
+    </div>
 
+    <nav class="navbar navbar-expand-lg container" aria-label="Menu di <?= e($marchio[1]) ?>">
         <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu-principale"
                 aria-controls="menu-principale" aria-expanded="false" aria-label="Apri il menu">
             <i class="bi bi-list" aria-hidden="true"></i> Menu
         </button>
 
         <div class="collapse navbar-collapse" id="menu-principale">
-            <ul class="navbar-nav wp-voci mx-lg-auto">
+            <ul class="navbar-nav wp-voci">
                 <?php foreach ($voci as [$chiave, $etichetta, $indirizzo]): ?>
                     <li class="nav-item">
                         <a class="nav-link<?= $chiave === $voce ? ' attiva' : '' ?>" href="<?= e($indirizzo) ?>"<?= $chiave === $voce ? ' aria-current="page"' : '' ?>><?= e($etichetta) ?></a>
@@ -94,7 +104,7 @@ if ($contesto === 'atlante') {
                 <?php endforeach; ?>
             </ul>
 
-            <form class="wp-cerca" role="search" method="get" action="<?= e(url('ricerca')) ?>">
+            <form class="wp-cerca ms-lg-auto" role="search" method="get" action="<?= e(url('ricerca')) ?>">
                 <?php if ($cerca[0] !== 'tutto'): ?><input type="hidden" name="dove" value="<?= e($cerca[0]) ?>"><?php endif; ?>
                 <label class="visually-hidden" for="cerca-menu"><?= e($cerca[1]) ?></label>
                 <input class="form-control" type="search" id="cerca-menu" name="q" maxlength="80" placeholder="<?= e($cerca[1]) ?>" value="<?= e($ricercaCorrente) ?>">

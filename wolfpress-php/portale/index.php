@@ -8,7 +8,7 @@ require __DIR__ . '/header.php';
 require __DIR__ . '/menu.php';
 ?>
 <section class="wp-copertina">
-    <span class="wp-occhiello">WolfPress · <?= e(Auth::etichettaRuolo()) ?></span>
+    <span class="wp-occhiello"><?= e(config('nome')) ?> · <?= e(Auth::etichettaRuolo()) ?></span>
     <h1>Ciao, <?= e($utente['nome']) ?></h1>
     <p>Scegli l'area in cui lavorare. Le pagine si aprono senza ricaricare il portale.</p>
 </section>

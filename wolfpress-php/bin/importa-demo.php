@@ -58,7 +58,7 @@ try {
             $creati[] = sprintf('%-12s %-22s %s', $tipo, $completo, $email);
             return [$id, Database::inserisci(Account::TABELLE[$tipo], ['generalita_id' => $id] + $profilo)];
         };
-        $indirizzo = static fn (string $nome): string => strtolower(str_replace(' ', '.', (string) iconv('UTF-8', 'ASCII//TRANSLIT', $nome))) . '@wolfpress.example';
+        $indirizzo = static fn (string $nome): string => strtolower(str_replace(' ', '.', (string) iconv('UTF-8', 'ASCII//TRANSLIT', $nome))) . '@iltorrente.example';
 
         // --- Tecnici (ex "operatori") ---
         $tecnici = [];
@@ -70,7 +70,7 @@ try {
         }
 
         // --- Editore e testate ---
-        [$editoreG, $editore] = $account('editore', 'Laura Monti', 'laura.monti@wolfpress.example', ['ragione_sociale' => 'Wolf Media']);
+        [$editoreG, $editore] = $account('editore', 'Laura Monti', 'laura.monti@iltorrente.example', ['ragione_sociale' => 'Edizioni del Torrente']);
         $giornali = [];
         foreach ($leggi('testate') as $t) {
             $g = Database::inserisci('generalita', [
@@ -84,10 +84,10 @@ try {
                     'stato' => $t['stato'], 'nodo' => $t['nodo'], 'backup' => $t['backup'], 'incidente' => $t['incidente'], 'piano' => $t['piano'],
                     'referente' => (string) ($tecnici[$t['referente']]['id'] ?? ''), 'cliente' => $t['cliente'], 'social' => $t['social'],
                 ]),
-                'impostazioni' => $t['id'] === 'wolfpress' ? $json($leggi('impostazioni')) : null,
+                'impostazioni' => $t['id'] === 'torrente' ? $json($leggi('impostazioni')) : null,
             ]);
         }
-        $principale = $giornali['wolfpress'];
+        $principale = $giornali['torrente'];
 
         // --- Giornalisti della testata principale ---
         $giornalisti = [];

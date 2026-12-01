@@ -8,7 +8,7 @@ require __DIR__ . '/header.php';
 require __DIR__ . '/menu.php';
 ?>
 <section class="wp-intestazione">
-    <span class="wp-occhiello">WolfPress · portale</span>
+    <span class="wp-occhiello"><?= e(config('nome')) ?> · portale</span>
     <h1>Accedi</h1>
     <p class="wp-intro">Area riservata a editori, giornalisti, politici e tecnici.</p>
 </section>

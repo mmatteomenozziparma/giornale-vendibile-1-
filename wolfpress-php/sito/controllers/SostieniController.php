@@ -22,7 +22,7 @@ final class SostieniController extends SitoController
         $utente = Auth::utente();
         $lettore = $utente !== null && $utente['ruolo'] === 'user';
         $this->vista('sostieni', [
-            'titolo' => 'Sostieni ' . $a['nome'] . ' · WolfPress',
+            'titolo' => 'Sostieni ' . $a['nome'] . ' · ' . config('nome'),
             'a' => $a,
             'lettore' => $lettore,
             'iscritto' => $lettore && Database::valore(
@@ -83,7 +83,7 @@ final class SostieniController extends SitoController
     public function grazie(): void
     {
         $this->vista('grazie', [
-            'titolo' => 'Grazie · WolfPress',
+            'titolo' => 'Grazie · ' . config('nome'),
             'intestazione' => 'Grazie!',
             'paragrafi' => [
                 'Il pagamento è stato inviato a Stripe. Appena viene confermato lo trovi nel tuo account; se hai effettuato l\'accesso riceverai anche un\'email di ricevuta.',
@@ -94,7 +94,7 @@ final class SostieniController extends SitoController
     public function annullato(): void
     {
         $this->vista('annullato', [
-            'titolo' => 'Pagamento annullato · WolfPress',
+            'titolo' => 'Pagamento annullato · ' . config('nome'),
             'intestazione' => 'Pagamento annullato',
             'paragrafi' => ['Non è stato addebitato nulla. Puoi riprovare quando vuoi.'],
         ]);

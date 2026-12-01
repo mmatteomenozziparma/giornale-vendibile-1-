@@ -1,5 +1,5 @@
 /*
- * WolfPress · portale (single page application)
+ * Il Torrente · portale (single page application)
  *
  * Il portale funziona come una normale applicazione PHP, ma questo script
  * intercetta i clic sui link e l'invio dei form: chiede al server solo il

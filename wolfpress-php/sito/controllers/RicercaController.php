@@ -29,7 +29,7 @@ final class RicercaController extends SitoController
         }
 
         $this->vista('ricerca', [
-            'titolo' => ($ricerca !== '' ? 'Risultati per «' . $ricerca . '»' : 'Cerca') . ' · WolfPress',
+            'titolo' => ($ricerca !== '' ? 'Risultati per «' . $ricerca . '»' : 'Cerca') . ' · ' . config('nome'),
             'ricerca' => $ricerca,
             'ricercaCorrente' => $ricerca,
             'dove' => $dove,

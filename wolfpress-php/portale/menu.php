@@ -33,7 +33,7 @@ if ($area === 'tecnico') {
 // --- 2. Nome, sigla e colore di ogni contesto ---
 $staffTecnico = $ruolo === 'tecnico';
 $contesti = [
-    'wolfpress' => ['WolfPress', $utente ? 'Piattaforma del fornitore' : 'Portale editoriale', 'WP', '#286347', url($staffTecnico ? 'tecnico' : 'home')],
+    'wolfpress' => [config('nome'), $utente ? 'Piattaforma del fornitore' : 'Portale editoriale', sigla(config('nome')), '#286347', url($staffTecnico ? 'tecnico' : 'home')],
     'giornale' => [$staffTecnico ? 'Giornali' : $testataNome, $staffTecnico ? 'Testate ospitate' : 'Redazione', $staffTecnico ? 'GI' : (sigla($testataNome) ?: 'GI'),
         $staffTecnico ? '#1f5a7a' : ($impostazioni['colore'] ?? '#286347'),
         url(['tecnico' => 'tecnico/clienti', 'giornalista' => 'giornalista'][$ruolo] ?? 'cliente')],

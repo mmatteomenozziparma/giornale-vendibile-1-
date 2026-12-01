@@ -145,9 +145,9 @@ $visitatore = new Browser();
 $home = $visitatore->get('sito/index.php');
 verifica('home con gli articoli del database', $visitatore->stato === 200 && str_contains($home, 'La settimana in cinque notizie'), $home);
 verifica('le pagine di lettura non creano cookie', !str_contains(strtolower($visitatore->intestazioni), 'set-cookie'));
-foreach (['notizie', 'notizie&sezione=Politica', 'notizie&testata=wolfpress', 'notizie/articolo&slug=la-settimana-in-cinque-notizie', 'testate', 'politica',
+foreach (['notizie', 'notizie&sezione=Politica', 'notizie&testata=torrente', 'notizie/articolo&slug=la-settimana-in-cinque-notizie', 'testate', 'politica',
     'politica/partito&id=alleanza-valdora', 'politica/profilo&livello=comune', 'politica/profilo&livello=senato&tipo=mandato', 'ricerca&q=Valleri',
-    'pagine/chi-siamo', 'pagine/privacy', 'account', 'account/registrati', 'account/password', 'sostieni&testata=wolfpress', 'sostieni&politico=comune'] as $pagina) {
+    'pagine/chi-siamo', 'pagine/privacy', 'account', 'account/registrati', 'account/password', 'sostieni&testata=torrente', 'sostieni&politico=comune'] as $pagina) {
     $html = $visitatore->get("sito/index.php?r=$pagina");
     verifica("sito: $pagina", $visitatore->stato === 200, $html);
 }
@@ -171,9 +171,9 @@ echo "== Portale: accesso ==\n";
 $editore = new Browser();
 $editore->get('portale/index.php', false);
 verifica('senza accesso si viene mandati al login', $editore->stato === 303 && str_contains($editore->intestazioni, 'login.php'));
-verifica('password sbagliata rifiutata', str_contains($editore->entra('portale', 'laura.monti@wolfpress.example', 'Password-sbagliata'), 'Email o password non corretti'));
-verifica('accesso senza codice CSRF rifiutato', $editore->chiama('portale/index.php?r=accesso/entra', ['email' => 'laura.monti@wolfpress.example', 'password' => PW], true) !== '' && $editore->stato === 400);
-$html = $editore->entra('portale', 'laura.monti@wolfpress.example', PW);
+verifica('password sbagliata rifiutata', str_contains($editore->entra('portale', 'laura.monti@iltorrente.example', 'Password-sbagliata'), 'Email o password non corretti'));
+verifica('accesso senza codice CSRF rifiutato', $editore->chiama('portale/index.php?r=accesso/entra', ['email' => 'laura.monti@iltorrente.example', 'password' => PW], true) !== '' && $editore->stato === 400);
+$html = $editore->entra('portale', 'laura.monti@iltorrente.example', PW);
 verifica('accesso editore', str_contains($html, 'Bentornato, Laura Monti'), $html);
 foreach (['home', 'configuratore', 'cliente', 'editore', 'editore/nuovo', 'articoli/nuovo', 'assistenza', 'assistenza/chat', 'assistenza&nuovo=1'] as $pagina) {
     $html = $editore->get("portale/index.php?r=$pagina");
@@ -209,15 +209,15 @@ $html = $giornalista->post('portale/index.php?r=giornalista', 'portale/index.php
 verifica('evento in agenda (tabelle eventi)', str_contains($html, "Conferenza $s") && str_contains($html, '11:30'), $html);
 $html = $giornalista->post('portale/index.php?r=giornalista', 'portale/index.php?r=giornalista/messaggio', ['canale' => 'Redazione generale', 'testo' => "Ciao redazione $s"]);
 verifica('chat di redazione', str_contains($html, "Ciao redazione $s") && str_contains($editore->get('portale/index.php?r=editore'), "Ciao redazione $s"), $html);
-$html = $editore->post('portale/index.php?r=configuratore', 'portale/index.php?r=configuratore/salva', ['testata' => 'WolfPress', 'cliente' => 'Wolf Media', 'colore' => '#123456', 'benvenuto' => "Benvenuti $s", 'email_assistenza' => '', 'moduli' => ['articoli', 'assistenza']]);
-verifica('configuratore salvato nel database', str_contains($html, 'Configurazione salvata') && str_contains((string) Database::valore("SELECT impostazioni FROM giornali WHERE slug = 'wolfpress'"), "Benvenuti $s"), $html);
+$html = $editore->post('portale/index.php?r=configuratore', 'portale/index.php?r=configuratore/salva', ['testata' => 'Il Torrente', 'cliente' => 'Edizioni del Torrente', 'colore' => '#123456', 'benvenuto' => "Benvenuti $s", 'email_assistenza' => '', 'moduli' => ['articoli', 'assistenza']]);
+verifica('configuratore salvato nel database', str_contains($html, 'Configurazione salvata') && str_contains((string) Database::valore("SELECT impostazioni FROM giornali WHERE slug = 'torrente'"), "Benvenuti $s"), $html);
 
 echo "== Assistenza e tecnici ==\n";
 $html = $editore->post('portale/index.php?r=assistenza&nuovo=1', 'portale/index.php?r=assistenza/crea', ['mittente' => '', 'oggetto' => "Guasto $s", 'priorita' => 'Alta', 'descrizione' => 'Il sito è lento.']);
 verifica('editore apre un ticket', str_contains($html, 'aperto: il team tecnico'), $html);
 $codice = (string) Database::valore('SELECT codice FROM ticket WHERE oggetto = ?', ["Guasto $s"]);
 $tecnico = new Browser();
-verifica('accesso tecnico', str_contains($tecnico->entra('portale', 'nadia.venturi@wolfpress.example', PW), 'Bentornato, Nadia Venturi'));
+verifica('accesso tecnico', str_contains($tecnico->entra('portale', 'nadia.venturi@iltorrente.example', PW), 'Bentornato, Nadia Venturi'));
 foreach (['home', 'tecnico', 'tecnico/personale', 'tecnico/personale&id=1', 'tecnico/account', 'tecnico/clienti', 'tecnico/referente', 'tecnico/ticket', 'tecnico/chat', "tecnico/ticket&id=$codice"] as $pagina) {
     $html = $tecnico->get("portale/index.php?r=$pagina");
     verifica("tecnico: $pagina", $tecnico->stato === 200, $html);
@@ -227,8 +227,8 @@ verifica('tecnico prende in carico', str_contains($html, 'Hai preso in carico'),
 $tecnico->post("portale/index.php?r=tecnico/chat&id=$codice", 'portale/index.php?r=tecnico/messaggio', ['id' => $codice, 'testo' => "Stiamo verificando $s"]);
 $html = $editore->get("portale/index.php?r=assistenza/chat&id=$codice");
 verifica('l\'editore legge la risposta e l\'assegnatario', str_contains($html, "Stiamo verificando $s") && str_contains($editore->get("portale/index.php?r=assistenza&id=$codice"), 'Nadia Venturi'), $html);
-$html = $tecnico->post('portale/index.php?r=tecnico', 'portale/index.php?r=tecnico/salva-stato', ['id' => 'wolfpress', 'stato' => 'Manutenzione', 'incidente' => "Aggiornamento $s"]);
-verifica('stato del servizio salvato', str_contains($html, 'Manutenzione') && str_contains((string) Database::valore("SELECT dati FROM giornali WHERE slug = 'wolfpress'"), "Aggiornamento $s"), $html);
+$html = $tecnico->post('portale/index.php?r=tecnico', 'portale/index.php?r=tecnico/salva-stato', ['id' => 'torrente', 'stato' => 'Manutenzione', 'incidente' => "Aggiornamento $s"]);
+verifica('stato del servizio salvato', str_contains($html, 'Manutenzione') && str_contains((string) Database::valore("SELECT dati FROM giornali WHERE slug = 'torrente'"), "Aggiornamento $s"), $html);
 $html = $tecnico->post('portale/index.php?r=tecnico/personale', 'portale/index.php?r=tecnico/salva-operatore', ['id' => '', 'nome' => 'Ugo Neri', 'email' => "ugo$s@prova.example", 'ruolo' => 'Sviluppatore', 'turno' => 'Notte', 'stato' => 'Attivo']);
 verifica('tecnico crea un operatore', str_contains($html, 'Ugo Neri') && str_contains($html, 'riceverà un'), $html);
 
@@ -265,7 +265,7 @@ $html = $nuovoEditore->post('portale/index.php?r=testata', 'portale/index.php?r=
 verifica('testata creata e configuratore aperto', str_contains($html, 'Testata creata') && str_contains($html, "Corriere $s"), $html);
 verifica('la nuova testata compare sul sito', str_contains($visitatore->get('sito/index.php?r=testate'), "Corriere $s"));
 $html = $nuovoEditore->get('portale/index.php?r=cliente');
-verifica('il nuovo editore apre la sua area e non vede gli articoli di WolfPress', $nuovoEditore->stato === 200 && !str_contains($html, "Articolo di prova $s"), $html);
+verifica('il nuovo editore apre la sua area e non vede gli articoli de Il Torrente', $nuovoEditore->stato === 200 && !str_contains($html, "Articolo di prova $s"), $html);
 foreach (['editore', 'assistenza', 'configuratore', 'articoli/nuovo'] as $pagina) {
     $html = $nuovoEditore->get("portale/index.php?r=$pagina");
     verifica("nuovo editore: $pagina", $nuovoEditore->stato === 200, $html);
@@ -284,11 +284,11 @@ $html = $lettore->entra('sito', "lia$s@prova.example", PW);
 verifica('accesso lettore', str_contains($html, "Lia Rossi$s") && str_contains($html, "lia$s@prova.example"), $html);
 $lettore->get('portale/index.php?r=home', false);
 verifica('il lettore non entra nel portale', $lettore->stato === 303 && str_contains($lettore->intestazioni, 'sito/account.php'));
-$html = $lettore->post('sito/index.php?r=sostieni&testata=wolfpress', 'sito/index.php?r=sostieni/segui', ['testata' => 'wolfpress']);
-verifica('il lettore segue una testata', str_contains($html, 'Ora segui WolfPress') && str_contains($html, 'Smetti di seguire'), $html);
+$html = $lettore->post('sito/index.php?r=sostieni&testata=torrente', 'sito/index.php?r=sostieni/segui', ['testata' => 'torrente']);
+verifica('il lettore segue una testata', str_contains($html, 'Ora segui Il Torrente') && str_contains($html, 'Smetti di seguire'), $html);
 $html = $lettore->post('sito/index.php?r=sostieni&politico=comune', 'sito/index.php?r=sostieni/dona', ['politico' => 'comune', 'importo' => '0,10']);
 verifica('donazione sotto il minimo rifiutata', str_contains($html, 'importo_centesimi deve essere'), $html);
-$lettore->post('sito/index.php?r=sostieni&testata=wolfpress', 'sito/index.php?r=sostieni/dona', ['testata' => 'wolfpress', 'importo' => '12,50', 'messaggio' => 'Forza!'], false);
+$lettore->post('sito/index.php?r=sostieni&testata=torrente', 'sito/index.php?r=sostieni/dona', ['testata' => 'torrente', 'importo' => '12,50', 'messaggio' => 'Forza!'], false);
 verifica('donazione: rimando alla pagina di Stripe', $lettore->stato === 303 && preg_match('#Location: https://checkout\.stripe\.com/#i', $lettore->intestazioni) === 1, $lettore->intestazioni);
 $donazione = Database::riga('SELECT * FROM donazioni ORDER BY id DESC LIMIT 1');
 verifica('donazione registrata in attesa, 1250 centesimi', $donazione['stato'] === 'in_attesa' && (int) $donazione['importo_centesimi'] === 1250, $donazione);
@@ -300,7 +300,7 @@ verifica('webhook con firma falsa rifiutato', $stripeFinto->stato === 400 && Dat
 $stripeFinto->chiama('sito/stripe-webhook.php', null, false, ['Stripe-Signature: t=' . $ora . ',v1=' . hash_hmac('sha256', "$ora.$evento", 'whsec_prova')], $evento);
 verifica('webhook firmato: donazione pagata', $stripeFinto->stato === 200 && Database::valore('SELECT stato FROM donazioni WHERE id = ?', [$donazione['id']]) === 'pagata');
 $html = $lettore->get('sito/index.php?r=account');
-verifica('il lettore vede donazione e iscrizione nel suo account', str_contains($html, '12,50') && str_contains($html, 'WolfPress'), $html);
+verifica('il lettore vede donazione e iscrizione nel suo account', str_contains($html, '12,50') && str_contains($html, 'Il Torrente'), $html);
 verifica('ricevuta inviata per email', str_contains((string) file_get_contents($registroEmail), 'Grazie per la tua donazione'));
 $html = $lettore->post('sito/index.php?r=account', 'sito/index.php?r=account/esci', []);
 verifica('uscita', !str_contains($lettore->get('sito/index.php?r=account'), "Rossi$s"));
@@ -308,8 +308,8 @@ verifica('uscita', !str_contains($lettore->get('sito/index.php?r=account'), "Ros
 echo "== Eventi: organizzatori, inviti, partecipanti ==\n";
 verifica('agenda del politico letta dalle tabelle degli eventi', str_contains($visitatore->get('sito/index.php?r=politica/profilo&livello=comune'), 'Passeggiata di quartiere'));
 $ada = new Browser();
-$ada->entra('portale', 'ada.valleri@wolfpress.example', PW);
-$idTestata = (string) Database::valore("SELECT id FROM giornali WHERE slug = 'wolfpress'");
+$ada->entra('portale', 'ada.valleri@iltorrente.example', PW);
+$idTestata = (string) Database::valore("SELECT id FROM giornali WHERE slug = 'torrente'");
 $idGiulia = (string) Database::valore("SELECT gi.id FROM giornalisti gi JOIN generalita g ON g.id = gi.generalita_id WHERE g.cognome = 'Serra'");
 $idElio = (string) Database::valore("SELECT p.id FROM politici p JOIN generalita g ON g.id = p.generalita_id WHERE g.cognome = 'Selvani'");
 foreach ([[$ada, 'politico'], [$editore, 'editore'], [$giornalista, 'giornalista']] as [$chi, $ruolo]) {
@@ -329,17 +329,17 @@ $html = $editore->post("portale/index.php?r=eventi/scheda&id=$idEvento", 'portal
 verifica('co-organizzatore non confermato: non può invitare', str_contains($html, 'Solo un organizzatore confermato'), $html);
 $html = $editore->post("portale/index.php?r=eventi/scheda&id=$idEvento", 'portale/index.php?r=eventi/conferma', ['id' => $idEvento]);
 verifica('la testata conferma la co-organizzazione', str_contains($html, 'Ora sei tra gli organizzatori'), $html);
-verifica('sul sito ora compaiono entrambi gli organizzatori', str_contains($visitatore->get('sito/index.php?r=eventi'), '<strong>Ada Valleri, WolfPress</strong>'));
+verifica('sul sito ora compaiono entrambi gli organizzatori', str_contains($visitatore->get('sito/index.php?r=eventi'), '<strong>Ada Valleri, Il Torrente</strong>'));
 $html = $editore->post("portale/index.php?r=eventi/scheda&id=$idEvento", 'portale/index.php?r=eventi/invita', ['id' => $idEvento, 'giornalisti' => [$idGiulia], 'politici' => [$idElio]]);
 verifica('inviti a un giornalista e a un politico, con email', str_contains($html, 'Inviti spediti per email: 2') && str_contains((string) file_get_contents($registroEmail), "Invito: Dibattito $s"), $html);
 $giulia = new Browser();
-$giulia->entra('portale', 'giulia.serra@wolfpress.example', PW);
+$giulia->entra('portale', 'giulia.serra@iltorrente.example', PW);
 $html = $giulia->get('portale/index.php?r=eventi');
 verifica('la giornalista vede l\'invito', str_contains($html, "Dibattito $s") && str_contains($html, 'Accetta'), $html);
 $html = $giulia->post('portale/index.php?r=eventi', 'portale/index.php?r=eventi/rispondi', ['id' => $idEvento, 'risposta' => 'accetta']);
 verifica('accetta l\'invito e l\'evento entra nella sua agenda', str_contains($html, 'Invito accettato') && str_contains($giulia->get('portale/index.php?r=giornalista'), "Dibattito $s"), $html);
 $elio = new Browser();
-$elio->entra('portale', 'elio.selvani@wolfpress.example', PW);
+$elio->entra('portale', 'elio.selvani@iltorrente.example', PW);
 $html = $elio->post('portale/index.php?r=eventi', 'portale/index.php?r=eventi/rispondi', ['id' => $idEvento, 'risposta' => 'rifiuta']);
 verifica('il politico invitato rifiuta', str_contains($html, 'Invito rifiutato'), $html);
 $html = $ada->get("portale/index.php?r=eventi/scheda&id=$idEvento");
@@ -390,20 +390,20 @@ verifica('un politico non elimina gli articoli di un altro', Database::valore('S
 
 echo "== Più testate, prezzi e letture ==\n";
 $html = $editore->post('portale/index.php?r=home', 'portale/index.php?r=testata/scegli', ['testata' => 'cronache-del-nord']);
-$altra = (string) Database::valore("SELECT slug FROM giornali WHERE slug <> 'wolfpress' ORDER BY id LIMIT 1");
+$altra = (string) Database::valore("SELECT slug FROM giornali WHERE slug <> 'torrente' ORDER BY id LIMIT 1");
 $html = $editore->post('portale/index.php?r=home', 'portale/index.php?r=testata/scegli', ['testata' => $altra]);
 verifica('l\'editore passa a un\'altra sua testata', str_contains($html, 'Ora lavori su') && !str_contains($html, "Articolo di prova $s"), $html);
 $html = $editore->post('portale/index.php?r=home', 'portale/index.php?r=testata/scegli', ['testata' => "corriere-$s"]);
 verifica('non può scegliere la testata di un altro editore', !str_contains($html, "Corriere $s"));
-$html = $editore->post('portale/index.php?r=home', 'portale/index.php?r=testata/scegli', ['testata' => 'wolfpress']);
+$html = $editore->post('portale/index.php?r=home', 'portale/index.php?r=testata/scegli', ['testata' => 'torrente']);
 verifica('torna alla prima testata', str_contains($html, "Articolo di prova $s"), $html);
 $html = $nuovoEditore->post('portale/index.php?r=testata', 'portale/index.php?r=testata/crea', ['nome' => "Gazzetta $s", 'email' => "gazzetta$s@prova.example"]);
 verifica('un editore crea una seconda testata', str_contains($html, 'Testata creata') && str_contains($nuovoEditore->get('portale/index.php?r=home'), "Corriere $s"), $html);
-$html = $editore->post('portale/index.php?r=configuratore', 'portale/index.php?r=configuratore/salva', ['testata' => 'WolfPress', 'cliente' => 'Wolf Media', 'colore' => '#286347', 'benvenuto' => '', 'email_assistenza' => '', 'moduli' => ['articoli', 'lettori', 'redazione', 'assistenza'], 'prezzo_mensile' => '4,90', 'prezzo_annuale' => '49']);
+$html = $editore->post('portale/index.php?r=configuratore', 'portale/index.php?r=configuratore/salva', ['testata' => 'Il Torrente', 'cliente' => 'Edizioni del Torrente', 'colore' => '#286347', 'benvenuto' => '', 'email_assistenza' => '', 'moduli' => ['articoli', 'lettori', 'redazione', 'assistenza'], 'prezzo_mensile' => '4,90', 'prezzo_annuale' => '49']);
 verifica('l\'editore imposta i prezzi degli abbonamenti', str_contains($html, 'Configurazione salvata') && str_contains($html, 'value="4,9"'), $html);
-$html = $lettore->get('sito/index.php?r=sostieni&testata=wolfpress');
+$html = $lettore->get('sito/index.php?r=sostieni&testata=torrente');
 verifica('sul sito compaiono i due piani', str_contains($html, '4,90 al mese') && str_contains($html, '49,00 all'), $html);
-$lettore->post('sito/index.php?r=sostieni&testata=wolfpress', 'sito/index.php?r=sostieni/abbonati', ['testata' => 'wolfpress', 'piano' => 'mensile'], false);
+$lettore->post('sito/index.php?r=sostieni&testata=torrente', 'sito/index.php?r=sostieni/abbonati', ['testata' => 'torrente', 'piano' => 'mensile'], false);
 verifica('abbonamento: rimando a Stripe con il prezzo del database', $lettore->stato === 303 && str_contains($lettore->intestazioni, 'checkout.stripe.com') && (int) Database::valore('SELECT importo_centesimi FROM abbonamenti ORDER BY id DESC LIMIT 1') === 490, $lettore->intestazioni);
 $prima = (int) Database::valore('SELECT letture FROM articoli_giornali WHERE id = ?', [$altrui]);
 $slugLetto = (string) Database::valore('SELECT slug FROM articoli_giornali WHERE id = ?', [$altrui]);
@@ -542,20 +542,20 @@ verifica('registro delle operazioni visibile allo staff', str_contains($html, 'R
 
 echo "== Menu per contesto ==\n";
 $html = $tecnico->get('portale/index.php?r=tecnico');
-verifica('portale, tecnico: contesto WolfPress con le tre schede', str_contains($html, 'wp-contesto-wolfpress') && str_contains($html, 'Piattaforma del fornitore') && substr_count($html, 'Contesti del portale') === 1 && str_contains($html, '>Atlante Civico</a>') && str_contains($html, '>Giornali</a>'), $html);
+verifica('portale, tecnico: contesto della piattaforma con le tre schede', str_contains($html, 'wp-contesto-wolfpress') && str_contains($html, 'Piattaforma del fornitore') && substr_count($html, 'Contesti del portale') === 1 && str_contains($html, '>Atlante Civico</a>') && str_contains($html, '>Giornali</a>'), $html);
 verifica('portale, tecnico: «Clienti e testate» è nel contesto Giornali', str_contains($tecnico->get('portale/index.php?r=tecnico/clienti'), 'wp-contesto-giornale'));
 $html = $tecnico->get('portale/index.php?r=atlante/modelli');
 verifica('portale, tecnico: Atlante Civico con le sue voci', str_contains($html, 'wp-contesto-atlante') && str_contains($html, 'Modelli documentali') && str_contains($html, 'Clienti e fascicoli') && !str_contains($html, 'Personale tecnico'), $html);
 $html = $ada->get('portale/index.php?r=politico');
 verifica('portale, politico: solo Atlante Civico', str_contains($html, 'wp-contesto-atlante') && str_contains($html, '<strong>Atlante Civico</strong>') && !str_contains($html, 'Contesti del portale'), $html);
 $html = $editore->get('portale/index.php?r=cliente');
-verifica('portale, editore: contesto del giornale con il nome della testata', str_contains($html, 'wp-contesto-giornale') && str_contains($html, '<strong>WolfPress</strong>') && str_contains($html, 'Account giornalisti') && str_contains($html, 'I miei ticket'), $html);
+verifica('portale, editore: contesto del giornale con il nome della testata', str_contains($html, 'wp-contesto-giornale') && str_contains($html, '<strong>Il Torrente</strong>') && str_contains($html, 'Account giornalisti') && str_contains($html, 'I miei ticket'), $html);
 $html = $visitatore->get('sito/index.php');
-verifica('sito: barra dei tre mondi e contesto WolfPress', str_contains($html, 'wp-mondi') && str_contains($html, 'wp-contesto-wolfpress') && str_contains($html, 'Aree del sito'), $html);
+verifica('sito: barra dei tre mondi e contesto della piattaforma', str_contains($html, 'wp-mondi') && str_contains($html, 'wp-contesto-wolfpress') && str_contains($html, 'Aree del sito'), $html);
 $html = $visitatore->get('sito/index.php?r=politica');
 verifica('sito: Atlante Civico ha marchio e voci proprie', str_contains($html, 'wp-contesto-atlante') && str_contains($html, '<strong>Atlante Civico</strong>') && str_contains($html, 'Candidati ed eletti') && str_contains($html, 'Alleanza Valdora'), $html);
-$html = $visitatore->get('sito/index.php?r=notizie&testata=wolfpress');
-verifica('sito: dentro una testata il menu ha il suo nome e le sue sezioni', str_contains($html, 'wp-contesto-giornale') && str_contains($html, 'Segui o sostieni') && str_contains($html, 'notizie.php?testata=wolfpress&amp;sezione='), $html);
+$html = $visitatore->get('sito/index.php?r=notizie&testata=torrente');
+verifica('sito: dentro una testata il menu ha il suo nome e le sue sezioni', str_contains($html, 'wp-contesto-giornale') && str_contains($html, 'Segui o sostieni') && str_contains($html, 'notizie.php?testata=torrente&amp;sezione='), $html);
 $html = $visitatore->get('sito/index.php?r=notizie/articolo&slug=la-settimana-in-cinque-notizie');
 verifica('sito: anche l\'articolo sta nel contesto della sua testata', str_contains($html, 'wp-contesto-giornale') && str_contains($html, 'Tutte le testate'), $html);
 verifica('sito: l\'elenco delle testate è il contesto Giornali', str_contains($visitatore->get('sito/index.php?r=testate'), '<strong>Giornali</strong>'));
@@ -685,7 +685,7 @@ proc_terminate($smtp);
 
 echo "== Sospensione ==\n";
 $tecnico->post('portale/index.php?r=tecnico/personale&id=1', 'portale/index.php?r=tecnico/salva-operatore', ['id' => '1', 'nome' => 'Marco Bellori', 'ruolo' => 'Sistemista', 'turno' => '08:00–16:00', 'stato' => 'Sospeso']);
-verifica('un operatore sospeso non entra più', str_contains((new Browser())->entra('portale', 'marco.bellori@wolfpress.example', PW), 'Account sospeso'));
+verifica('un operatore sospeso non entra più', str_contains((new Browser())->entra('portale', 'marco.bellori@iltorrente.example', PW), 'Account sospeso'));
 
 $avvisi = preg_grep('/PHP (Warning|Notice|Deprecated|Fatal|Parse)|Portale:|Sito:/', file($registroServer) ?: []);
 verifica('nessun errore o avviso PHP nel registro del server', $avvisi === [], array_slice(array_values($avvisi), 0, 5));

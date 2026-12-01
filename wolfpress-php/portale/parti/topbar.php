@@ -1,7 +1,7 @@
 <?php
 /**
  * Barra in alto: nome dell'area, schede dei contesti disponibili per il ruolo
- * (WolfPress, Giornali, Atlante Civico), menu dell'utente.
+ * (Il Torrente, Giornali, Atlante Civico), menu dell'utente.
  */
 $etichette = [
     'home' => 'Portale',

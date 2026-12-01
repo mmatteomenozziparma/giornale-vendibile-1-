@@ -88,7 +88,7 @@ function iniziali(string $nome): string
     return mb_substr($lettere, 0, 2);
 }
 
-/** Sigla della testata per il riquadro del marchio: "WolfPress" diventa "WP", "Il Punto" diventa "IP". */
+/** Sigla della testata per il riquadro del marchio: "Il Torrente" diventa "IT", "Cronache di Città" diventa "CC". */
 function sigla(string $nome): string
 {
     if (preg_match_all('/\p{Lu}/u', $nome, $maiuscole) && count($maiuscole[0]) >= 2) {
